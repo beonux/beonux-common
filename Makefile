@@ -13,8 +13,9 @@ test: check
 # The controls of the windows. Needs libgtk-4-dev 4.16 or later, and xvfb for a screen that nobody sees.
 look:
 	@cargo clippy --locked -p beonux-look --all-targets -- -D warnings
+	@mkdir -p target/schemas && glib-compile-schemas --strict --targetdir=target/schemas look/tests/schemas
 	@GDK_BACKEND=x11 GSK_RENDERER=cairo GSETTINGS_BACKEND=memory GTK_A11Y=none \
-		xvfb-run -a bash scripts/coverage.sh -p beonux-look
+		GSETTINGS_SCHEMA_DIR=$(CURDIR)/target/schemas xvfb-run -a bash scripts/coverage.sh -p beonux-look
 
 # Random bytes for the words and the rules of the hand-over, and for lists of fields. Needs cargo-fuzz and nightly Rust.
 fuzz:
