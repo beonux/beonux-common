@@ -75,6 +75,14 @@ On a Ryzen AI 9 HX 370, 29 December 2026, a picture of 3840 x 2160 took about 3 
 
 `make check` runs the lint and the tests. `core/tests/lock.rs` tries every row of its table twice: free, where it must work, and locked in. `core/tests/handover.rs` hands 300 pieces and a jump from a locked process to a window, and sends rubbish. `cargo bench` measures the hand-over. `make coverage` names each line that no test reaches, in the locked process too. The proofs and the benchmarks of the lock are not written yet.
 
+`make lean` checks [proofs](proofs/CommonProofs/Handover/) about a model of the hand-over, written by hand from the code:
+
+- Each place is with one side at any time, never with both.
+- Every piece that the window accepts lies inside the memory, and time never runs backwards among pictures or among sound.
+- After 256 records in a row without a use the film is over, so the window never listens for ever.
+- With spare places, sound always finds one, even while the window holds every picture.
+- The parts of a picture never overlap and always lie inside the piece.
+
 ## The beonux-common ecosystem
 
 Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, or read the [USB guide](https://github.com/beonux/beonux-core/blob/main/docs/LIVE-ISO.md) to try it on your computer.
