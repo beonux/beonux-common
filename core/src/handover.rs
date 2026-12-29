@@ -11,6 +11,7 @@
 //! piece while the window reads it. That gives a wrong picture and nothing more.
 
 pub mod desk;
+mod taken;
 pub mod words;
 
 #[cfg(target_os = "linux")]

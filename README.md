@@ -83,6 +83,8 @@ On a Ryzen AI 9 HX 370, 29 December 2026, a picture of 3840 x 2160 took about 3 
 - With spare places, sound always finds one, even while the window holds every picture.
 - The parts of a picture never overlap and always lie inside the piece.
 
+`make anneal` checks the compiled Rust of the decision that gives a place to the window, for each of its 32 cases: [Anneal](proofs/anneal/) shows that the window takes a piece only when it fits, when the locked process had the place, and when its turn is not over and its time does not go back.
+
 ## The beonux-common ecosystem
 
 Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, or read the [USB guide](https://github.com/beonux/beonux-core/blob/main/docs/LIVE-ISO.md) to try it on your computer.

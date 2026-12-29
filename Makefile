@@ -1,4 +1,4 @@
-.PHONY: check test coverage lean
+.PHONY: check test coverage lean anneal
 
 # The lock works on Linux only. On a Mac this checks the filter alone.
 check:
@@ -16,3 +16,7 @@ coverage:
 lean:
 	@! grep -rnwE 'sorry|admit|axiom|native_decide' proofs --include='*.lean' --exclude-dir=.lake
 	@PATH="$$HOME/.elan/bin:$$PATH" bash -c 'cd proofs && lake build'
+
+# What is proved about the compiled Rust, checked by Anneal.
+anneal:
+	@cargo anneal verify --request proofs/anneal/taken.json

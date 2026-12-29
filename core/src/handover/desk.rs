@@ -3,6 +3,7 @@
 //!
 //! Like the words, this is pure: it holds numbers and touches nothing.
 
+use super::taken::taken;
 use super::words::{Piece, WORD, Word, Wrong};
 
 /// The most places a memory can have.
@@ -163,21 +164,20 @@ impl Desk {
 
     /// The place changes hands. `time` is nothing for a piece of an older turn.
     fn piece(&mut self, place: u8, time: Option<u64>, piece: Piece) -> Result<(), Wrong> {
-        if piece.bytes().is_none_or(|bytes| bytes > self.size) {
-            return Err(Wrong::Shape);
+        let fits = piece.bytes().is_some_and(|bytes| bytes <= self.size);
+        let there = self.out.has(place);
+        let last = &mut self.last[usize::from(matches!(piece, Piece::Sound(_)))];
+        let next = time.unwrap_or(*last);
+        if taken(fits, there, time.is_some(), self.ended, next >= *last) {
+            *last = next;
+            self.out.take(place);
+            return Ok(());
         }
-        if let Some(time) = time {
-            let last = &mut self.last[usize::from(matches!(piece, Piece::Sound(_)))];
-            if self.ended || time < *last {
-                return Err(Wrong::Time);
-            }
-            *last = time;
-        }
-        if self.out.take(place) {
-            Ok(())
-        } else {
-            Err(Wrong::Place)
-        }
+        Err(match (fits, there) {
+            (false, _) => Wrong::Shape,
+            (_, false) => Wrong::Place,
+            _ => Wrong::Time,
+        })
     }
 
     /// The window does not need the place any more. False when it did not have it.
@@ -279,6 +279,14 @@ mod tests {
             desk.hear(&piece(1, 300, 0)),
             Err(Wrong::Place),
             "also an old piece needs a place"
+        );
+        let mut desk = Desk::new(1, 400);
+        desk.new_turn();
+        assert_eq!(desk.hear(&Word::End.write(1)), Ok(News::End));
+        assert_eq!(
+            desk.hear(&piece(0, 0, 0)),
+            Ok(News::Old(0)),
+            "it was sent before the end"
         );
     }
 

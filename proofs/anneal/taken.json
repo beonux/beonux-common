@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "compilation": {"source_root": "../../core/src/handover", "crate_root": "taken.rs", "crate_name": "taken", "edition": "2021", "source_files": ["taken.rs"]},
+  "scope": {"kind": "selected_unit", "roots": ["taken"]},
+  "proof": {"source_root": "taken", "sources": [
+    {"module": "Spec", "path": "Spec.lean", "role": "specification"},
+    {"module": "Proof", "path": "Proof.lean", "role": "proof"}]}
+}
