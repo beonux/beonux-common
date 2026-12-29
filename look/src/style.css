@@ -1,0 +1,54 @@
+/* Sizes are golden steps: 1 2 3 5 8 13 21 34 55 89 for space, 11 13 18 21 29 for text. */
+/* A finger needs 44: what is pressed is 34 high with 5 above and below. */
+/* Every part inherits the font. A rule for "*" would outrank the classes below. */
+window.beonux {
+  font-family: "Beonux Sans";
+  background: var(--bx-page);
+  color: var(--bx-text);
+  font-size: 13px;
+}
+.quiet {
+  color: var(--bx-quiet);
+  font-family: "Beonux Sans Caption", "Beonux Sans";
+  font-size: 11px;
+}
+.name { font-weight: 500; }
+.heading { font-weight: 600; }
+.title { font-size: 21px; font-weight: 700; }
+
+/* A round button with one symbol: 34 with 5 around it. */
+button.round {
+  min-width: 34px; min-height: 34px; padding: 5px;
+  border: none; border-radius: 50%; box-shadow: none;
+  background: none; color: var(--bx-text);
+}
+button.round > image { -gtk-icon-size: 21px; }
+button.round:hover { background: var(--bx-raised); }
+button.round:active { background: var(--bx-raised); box-shadow: inset 0 0 0 1px var(--bx-edge); }
+button.round:checked { background: var(--bx-accent); color: var(--bx-ink); }
+button.round:disabled { color: var(--bx-edge); }
+/* GTK fades it once more, and then nobody sees it. */
+button.round:disabled > image { -gtk-icon-filter: none; opacity: 1; }
+
+button.plain, button.main {
+  min-height: 34px; padding: 5px 13px;
+  border: 1px solid var(--bx-edge); border-radius: 8px; box-shadow: none;
+  background: var(--bx-raised); color: var(--bx-text); font-weight: 500;
+}
+button.main { background: var(--bx-accent); border-color: var(--bx-accent); color: var(--bx-ink); font-weight: 600; }
+button.plain:disabled, button.main:disabled { background: none; border-style: dashed; color: var(--bx-quiet); }
+
+button.round:focus-visible, button.plain:focus-visible, button.main:focus-visible {
+  outline: 2px solid var(--bx-text); outline-offset: 2px;
+}
+
+/* Over a film or a photo the same button has a dark plate of its own, in both themes. The
+   picture may have any colour, so white on this plate is AAA even over white. */
+button.round.over { background: rgba(13,13,24,.8); color: #FFFFFF; }
+button.round.over:hover { background: rgba(13,13,24,.9); }
+button.round.over:active { background: #0D0D18; box-shadow: none; }
+/* The dark ring shows that it is on, over white too. */
+button.round.over:checked { background: #FFFFFF; color: #0D0D18; box-shadow: inset 0 0 0 3px #0D0D18; }
+button.round.over:disabled { color: #9A9AB0; }
+/* One of the two lines can be seen on any picture. */
+button.round.over:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; box-shadow: 0 0 0 2px #0D0D18; }

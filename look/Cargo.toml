@@ -1,0 +1,24 @@
+[package]
+name = "beonux-look"
+description = "Colours, sizes and controls that the windows of the Beonux apps share"
+version.workspace = true
+edition.workspace = true
+# As gtk4 asks for it.
+rust-version = "1.92"
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+gtk = { package = "gtk4", version = "=0.11.5", features = ["v4_12"] }
+
+[lints]
+workspace = true
+
+[[test]]
+name = "window"
+harness = false
+
+# Never built. GTK's macros take field-offset, and before 0.3.6 that brought a memoffset which
+# reads memory that nobody wrote (GHSA-wfg4-322g-9vqv).
+[target.'cfg(any())'.dependencies]
+field-offset = "0.3.6"

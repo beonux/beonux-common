@@ -45,7 +45,23 @@ jobs:
         run: |
           oldest=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)
           rustup toolchain install "$oldest" --profile minimal
-          cargo "+$oldest" test --locked --workspace --target-dir "$RUNNER_TEMP/oldest"
+          cargo "+$oldest" test --locked --target-dir "$RUNNER_TEMP/oldest"
+
+  # GTK reads our style sheet from version 4.16 on, which the system above does not have.
+  look:
+    name: Controls in a window
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: GTK for developers and a screen that nobody sees
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libgtk-4-dev gsettings-desktop-schemas xvfb xauth
+      - run: rustup component add llvm-tools clippy
+      - run: make look
 
   # What is proved about the compiled Rust, checked by Anneal. The first
   # command brings its own compiler and Lean, both of a fixed version.

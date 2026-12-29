@@ -4,7 +4,7 @@
 
 The code that the Beonux apps share, in Rust. It runs on other Linux desktops too.
 
-**In preparation.** Three parts are ready to be tried: the lock, the hand-over and the fields.
+**In preparation.** Five parts are ready to be tried: the lock, the hand-over, the fields, the texts and the look.
 
 ## The lock
 
@@ -116,9 +116,30 @@ assert!(reader.is_over());
 
 The bytes may come from a stranger. The reader gives a number or a text that lies inside them, or nothing. What a number means, and whether it can be, is up to the app.
 
+## Texts
+
+`texts` is a crate of its own, without any package. An app is written in English and brings a table with one text in each line. A text that is not in the table stays English.
+
+```rust,ignore
+let language = beonux_texts::Language::chosen("Page {} of {} = Page {} sur {}");
+language.say("Page 3 of 12"); // "Page 3 sur 12" for a person who chose French
+```
+
+## Look
+
+`look` is the crate for windows. It needs GTK 4.16 or later and Rust 1.92, and the locked process of an app never loads it.
+
+```rust,ignore
+app.connect_startup(|_| beonux_look::style::install(include_str!("style.css"))); // the app's own rules
+let play = beonux_look::button::round("media-playback-start-symbolic", "Play");
+beonux_look::button::lay_over(&play); // on a dark plate, for a place over a film
+```
+
+A window with the class `beonux` gets our colours and type and follows the desktop between light and dark. Text reaches 7 to 1 on every ground, and a button with a plate reaches it over any picture. A round button is 44 by 44 points and tells its name to a screen reader. `cargo run -p beonux-look --example show` shows them all.
+
 ## Checks
 
-`make check` runs the lint and the tests. `core/tests/lock.rs` tries every row of its table twice: free, where it must work, and locked in. `core/tests/handover.rs` hands 300 pieces and a jump from a locked process to a window, and sends rubbish. `core/tests/card.rs` does the same with buffers from `/dev/udmabuf`, and says so when your computer does not let you use that. With the kernel module `vgem` it also tries a graphics card that never finishes a picture: the window waits as long as it allows, 20 ms in the test, and goes on with the next one. `make fuzz` sends random bytes to the words and the rules of the hand-over, and to the reader of the fields. `cargo bench` measures the hand-over and the lock. `make coverage` names each line that no test reaches, in the locked process too.
+`make check` runs the lint and the tests. `core/tests/lock.rs` tries every row of its table twice: free, where it must work, and locked in. `core/tests/handover.rs` hands 300 pieces and a jump from a locked process to a window, and sends rubbish. `core/tests/card.rs` does the same with buffers from `/dev/udmabuf`, and says so when your computer does not let you use that. With the kernel module `vgem` it also tries a graphics card that never finishes a picture: the window waits as long as it allows, 20 ms in the test, and goes on with the next one. `make fuzz` sends random bytes to the words and the rules of the hand-over, and to the reader of the fields. `cargo bench` measures the hand-over and the lock. `make look` tries the controls in a real GTK on a screen that nobody sees. `make coverage` names each line that no test reaches, in the locked process too.
 
 `make lean` checks [proofs](proofs/CommonProofs/Handover/) about a model of the hand-over, written by hand from the code:
 

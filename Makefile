@@ -1,14 +1,20 @@
-.PHONY: check test fuzz coverage lean anneal
+.PHONY: check look test fuzz coverage lean anneal
 
 # The lock works on Linux only. On a Mac this checks the filter alone.
 check:
 	@python3 scripts/check_names.py
 	@cargo fmt --all --check
 	@cargo fmt --manifest-path fuzz/Cargo.toml -- --check
-	@cargo clippy --locked --workspace --all-targets -- -D warnings
-	@cargo test --locked --workspace
+	@cargo clippy --locked --all-targets -- -D warnings
+	@cargo test --locked
 
 test: check
+
+# The controls of the windows. Needs libgtk-4-dev 4.16 or later, and xvfb for a screen that nobody sees.
+look:
+	@cargo clippy --locked -p beonux-look --all-targets -- -D warnings
+	@GDK_BACKEND=x11 GSK_RENDERER=cairo GSETTINGS_BACKEND=memory GTK_A11Y=none \
+		xvfb-run -a bash scripts/coverage.sh -p beonux-look
 
 # Random bytes for the words and the rules of the hand-over, and for lists of fields. Needs cargo-fuzz and nightly Rust.
 fuzz:
