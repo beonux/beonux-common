@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! Whatever records come, and whatever the window does between them, no place is with both
+//! sides, no piece is larger than its place, time never goes back, and a refusal stays.
+#![no_main]
+
+use beonux_common::handover::desk::{Desk, News};
+use beonux_common::handover::words::{Piece, Samples, Sound, WORD, Word};
+use libfuzzer_sys::fuzz_target;
+
+const COUNT: u8 = 5;
+/// Some right pieces are larger than this.
+const SIZE: usize = 400;
+
+/// What the window should believe, written down a second time and more simply.
+struct Window {
+    desk: Desk,
+    held: Vec<u8>,
+    last: [u64; 2],
+    turn: u32,
+}
+
+impl Window {
+    /// Take in a record. False when the film ends.
+    fn hear(&mut self, record: &[u8; WORD]) -> bool {
+        match self.desk.hear(record) {
+            Ok(News::Piece { place, time, piece }) => {
+                let last = &mut self.last[usize::from(matches!(piece, Piece::Sound(_)))];
+                assert!(time >= *last && piece.bytes().is_some_and(|bytes| bytes <= SIZE));
+                *last = time;
+                self.hold(place);
+            }
+            Ok(News::Old(place)) => {
+                assert!(self.turn > 0, "nothing is old in the first turn");
+                self.hold(place);
+            }
+            Ok(_) => {}
+            Err(wrong) => {
+                assert_eq!(self.desk.hear(&Word::End.write(self.turn)), Err(wrong));
+                return false;
+            }
+        }
+        true
+    }
+
+    fn hold(&mut self, place: u8) {
+        assert!(place < COUNT && !self.held.contains(&place));
+        self.held.push(place);
+    }
+
+    /// Give places back, also one that the window may not have, or begin a new turn.
+    fn act(&mut self, what: u8) {
+        if what & 1 != 0 && !self.held.is_empty() {
+            let place = self.held.swap_remove(usize::from(what >> 4) % self.held.len());
+            assert!(self.desk.give_back(place));
+        }
+        if what & 2 != 0 {
+            let place = what >> 4;
+            let had = self.held.contains(&place);
+            assert_eq!(self.desk.give_back(place), had);
+            self.held.retain(|other| *other != place);
+        }
+        if what & 4 != 0 {
+            self.turn = self.desk.new_turn();
+            self.last = [0; 2];
+        }
+    }
+}
+
+/// A right piece of sound, so that a film goes on for a while.
+fn right(bytes: &[u8; WORD], turn: u32) -> [u8; WORD] {
+    let sound = Sound {
+        samples: Samples::S16,
+        channels: 1,
+        rate: 48_000,
+        frames: 1 + u32::from(bytes[0]),
+    };
+    let word = Word::Piece {
+        place: bytes[1] % COUNT,
+        time: u64::from(bytes[2]),
+        piece: Piece::Sound(sound),
+    };
+    word.write(turn.saturating_sub(u32::from(bytes[3] & 1)))
+}
+
+fuzz_target!(|bytes: &[u8]| {
+    let desk = Desk::new(COUNT, SIZE);
+    let mut window = Window {
+        desk,
+        held: Vec::new(),
+        last: [0; 2],
+        turn: 0,
+    };
+    for step in bytes.chunks_exact(WORD + 1) {
+        let mut record: [u8; WORD] = step[1..].try_into().expect("a step has this length");
+        if step[0] & 8 != 0 {
+            record = right(&record, window.turn);
+        }
+        if !window.hear(&record) {
+            return;
+        }
+        window.act(step[0]);
+    }
+});

@@ -73,7 +73,7 @@ On a Ryzen AI 9 HX 370, 29 December 2026, a picture of 3840 x 2160 took about 3 
 
 ## Checks
 
-`make check` runs the lint and the tests. `core/tests/lock.rs` tries every row of its table twice: free, where it must work, and locked in. `core/tests/handover.rs` hands 300 pieces and a jump from a locked process to a window, and sends rubbish. `cargo bench` measures the hand-over. `make coverage` names each line that no test reaches, in the locked process too. The proofs and the benchmarks of the lock are not written yet.
+`make check` runs the lint and the tests. `core/tests/lock.rs` tries every row of its table twice: free, where it must work, and locked in. `core/tests/handover.rs` hands 300 pieces and a jump from a locked process to a window, and sends rubbish. `make fuzz` sends random bytes to the words and the rules of the hand-over. `cargo bench` measures the hand-over. `make coverage` names each line that no test reaches, in the locked process too. The proofs and the benchmarks of the lock are not written yet.
 
 `make lean` checks [proofs](proofs/CommonProofs/Handover/) about a model of the hand-over, written by hand from the code:
 

@@ -1,12 +1,19 @@
-.PHONY: check test coverage lean anneal
+.PHONY: check test fuzz coverage lean anneal
 
 # The lock works on Linux only. On a Mac this checks the filter alone.
 check:
 	@cargo fmt --all --check
+	@cargo fmt --manifest-path fuzz/Cargo.toml -- --check
 	@cargo clippy --locked --workspace --all-targets -- -D warnings
 	@cargo test --locked --workspace
 
 test: check
+
+# Random bytes for the words and the rules of the hand-over. Needs cargo-fuzz and nightly Rust.
+fuzz:
+	@for target in words desk; do \
+		cargo +nightly fuzz run $$target -- -max_total_time=20 -max_len=4000 || exit 1; \
+	done
 
 # Needs Linux and the llvm-tools of Rust (rustup component add llvm-tools), or LLVM_BIN.
 coverage:
