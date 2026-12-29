@@ -58,6 +58,7 @@ mod linux {
             ("a jump frees whoever waits for a place", jump),
             ("a place comes back when it is not sent", not_sent),
             ("pictures leave a place for the sound", spare_places),
+            ("a fast sound leaves a place for the pictures", fast_sound),
             ("a piece that does not fit is not sent", too_large),
             ("rubbish ends the film and not the window", rubbish),
             ("a side that is gone is noticed", gone),
@@ -238,6 +239,34 @@ mod linux {
         }
         for spare in [PLACES, u8::MAX] {
             assert_eq!(reader.room(0, spare).unwrap_err().kind(), ErrorKind::InvalidInput);
+        }
+    }
+
+    /// Of three places the sound gets one, so two are left and a picture may take one.
+    fn fast_sound() {
+        let (mut window, reader, mut orders) = pair();
+        thread::spawn(move || while orders.hear().is_ok() {});
+        let first = reader.room_for_sound(0, 1).unwrap().unwrap();
+        let (tell, done) = mpsc::channel();
+        let more = reader.clone();
+        let sound = thread::spawn(move || {
+            let second = more.room_for_sound(0, 1).unwrap().unwrap();
+            tell.send(()).unwrap();
+            second.send(SOUND, 1).unwrap();
+        });
+        assert!(
+            done.recv_timeout(Duration::from_millis(50)).is_err(),
+            "it took two places"
+        );
+        reader.room(0, 1).unwrap().unwrap().send(PICTURE, 0).unwrap();
+        first.send(SOUND, 0).unwrap();
+        // The next piece of sound comes when the window has given the place of the first back.
+        let kinds: Vec<_> = (0..3).map(|_| piece(&mut window).0.piece()).collect();
+        assert_eq!(kinds, [PICTURE, SOUND, SOUND]);
+        sound.join().unwrap();
+        for spare in [PLACES - 1, PLACES, u8::MAX] {
+            let refused = reader.room_for_sound(0, spare).unwrap_err();
+            assert_eq!(refused.kind(), ErrorKind::InvalidInput);
         }
     }
 

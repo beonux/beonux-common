@@ -57,7 +57,7 @@ while let Event::Piece(picture, due) = window.hear()? {
 }
 ```
 
-One hand-over carries the pictures and the sound of a film. The window holds a picture until the sound has come to it, so the locked process leaves spare places when it asks for a picture: `reader.room(turn, 2)`, and `reader.room(turn, 0)` for sound. Without a spare, both could wait for ever.
+One hand-over carries the pictures and the sound of a film. The window holds a picture until the sound has come to it, so the locked process leaves spare places when it asks for a picture: `reader.room(turn, 2)`. The sound asks with `reader.room_for_sound(turn, 2)` and leaves room for a picture in turn. Without both, each could wait for the other for ever.
 
 | The locked process may | It may not |
 | :--- | :--- |
@@ -126,7 +126,7 @@ The bytes may come from a stranger. The reader gives a number or a text that lie
 - Every piece that the window accepts lies inside the memory, and time never runs backwards among pictures or among sound.
 - When the window accepts a picture on the graphics card, it has the buffer open, and light and colour lie inside it.
 - After 256 records in a row without a use the film is over, so the window never listens for ever.
-- With spare places, sound always finds one, even while the window holds every picture.
+- Sound always finds a place, even while the window holds every picture that it can, and a picture finds one, however much sound the window holds.
 - The parts of a picture never overlap and always lie inside the piece.
 
 [One](proofs/CommonProofs/Fields/Reader.lean) is about a model of the fields:

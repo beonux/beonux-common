@@ -18,6 +18,8 @@ pub use cards::{Cards, Shown};
 #[derive(Debug)]
 struct State {
     free: Places,
+    /// Those of the others that sound was written into.
+    sounds: Places,
     lent: cards::Lent,
     turn: u32,
     gone: bool,
@@ -46,6 +48,7 @@ impl Common {
     fn give_back(&self, place: u8) {
         self.change(|state| {
             state.free.put(place);
+            state.sounds.take(place);
         });
     }
 
@@ -74,6 +77,7 @@ impl Reader {
             pieces: pieces.into(),
             state: Mutex::new(State {
                 free: Places::first(count),
+                sounds: Places::default(),
                 lent: cards::Lent::default(),
                 turn: 0,
                 gone: false,
@@ -92,7 +96,7 @@ impl Reader {
     ///
     /// Pictures and sound share the places, and a picture is held until the sound has come
     /// to it. So pictures must leave spare places, or the sound finds none and both wait
-    /// for ever. Sound itself needs no spare place.
+    /// for ever. Sound itself asks with [`Reader::room_for_sound`].
     ///
     /// The orders must be read by another thread meanwhile, as they bring the places back.
     ///
@@ -103,6 +107,36 @@ impl Reader {
         if spare >= self.0.count {
             return Err(Error::from(ErrorKind::InvalidInput));
         }
+        self.take(turn, |state| {
+            let enough = state.free.count() > spare;
+            enough.then(|| state.free.take_any()).flatten()
+        })
+    }
+
+    /// Wait for a place for sound, and take it. Nothing when the window has begun a turn after
+    /// `turn`. `spare` is the number that the pictures leave free.
+    ///
+    /// The sound does not take every place either: one more than `spare` is left when the
+    /// window has shown its pictures, so the next picture finds a place. Without that a fast
+    /// sound would take each place that comes back, and no picture would ever be sent.
+    ///
+    /// # Errors
+    ///
+    /// When the window is gone, or when there are not at least two places more than `spare`.
+    pub fn room_for_sound(&self, turn: u32, spare: u8) -> Result<Option<Room>> {
+        let most = self.0.count.checked_sub(spare).and_then(|rest| rest.checked_sub(1));
+        let most = most.filter(|&most| most > 0);
+        let most = most.ok_or_else(|| Error::from(ErrorKind::InvalidInput))?;
+        self.take(turn, |state| {
+            let enough = state.sounds.count() < most;
+            let place = enough.then(|| state.free.take_any()).flatten()?;
+            state.sounds.put(place);
+            Some(place)
+        })
+    }
+
+    /// Wait until `choose` takes a place.
+    fn take(&self, turn: u32, choose: impl Fn(&mut State) -> Option<u8>) -> Result<Option<Room>> {
         let mut state = self.0.state();
         loop {
             if state.gone {
@@ -111,8 +145,7 @@ impl Reader {
             if state.turn > turn {
                 return Ok(None);
             }
-            let enough = state.free.count() > spare;
-            if let Some(place) = enough.then(|| state.free.take_any()).flatten() {
+            if let Some(place) = choose(&mut state) {
                 return Ok(Some(Room {
                     common: Arc::clone(&self.0),
                     place,
