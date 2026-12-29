@@ -111,6 +111,7 @@ fn bare() {
     let ended = Command::new(program)
         .arg(BARE)
         .env("XDG_DATA_DIRS", "/nowhere")
+        .env_remove("GSETTINGS_SCHEMA_DIR")
         .status();
     assert!(ended.unwrap().success());
 }
