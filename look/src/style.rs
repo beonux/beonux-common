@@ -31,12 +31,15 @@ fn is_dark(settings: &gio::Settings) -> bool {
 /// Use our style and the app's own rules for every window, and follow the desktop between
 /// dark and light. Call it once, when the app has started. A desktop that does not say
 /// what it wants gets the dark theme.
+///
+/// # Panics
+///
+/// When GTK has not started.
 pub fn install(own: &'static str) {
     let provider = gtk::CssProvider::new();
-    if let Some(display) = gdk::Display::default() {
-        let level = gtk::STYLE_PROVIDER_PRIORITY_APPLICATION;
-        gtk::style_context_add_provider_for_display(&display, &provider, level);
-    }
+    let display = gdk::Display::default().expect("GTK has started, so it has a screen");
+    let level = gtk::STYLE_PROVIDER_PRIORITY_APPLICATION;
+    gtk::style_context_add_provider_for_display(&display, &provider, level);
     let settings = scheme();
     let load = move |dark: bool| provider.load_from_string(&sheet(dark, own));
     load(settings.as_ref().is_none_or(is_dark));
