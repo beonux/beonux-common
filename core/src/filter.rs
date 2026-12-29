@@ -206,20 +206,17 @@ mod tests {
             let now = steps[at];
             let holds = match now.code {
                 LOAD => {
-                    held = match now.value {
-                        CALL => call,
-                        ARCH => arch,
-                        FIRST => first,
-                        SECOND => second,
-                        other => panic!("loads {other}"),
-                    };
+                    let parts = [(CALL, call), (ARCH, arch), (FIRST, first), (SECOND, second)];
+                    held = parts.iter().find(|part| part.0 == now.value).expect("a known part").1;
                     false
                 }
                 EQUAL => held == now.value,
                 AT_LEAST => held >= now.value,
                 HAS_BIT => held & now.value != 0,
-                ANSWER => return now.value,
-                other => panic!("no such step {other}"),
+                code => {
+                    assert_eq!(code, ANSWER);
+                    return now.value;
+                }
             };
             at += 1 + usize::from(if holds { now.yes } else { now.no });
         }

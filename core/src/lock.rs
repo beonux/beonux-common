@@ -189,6 +189,24 @@ fn close_calls() -> Result<()> {
 mod tests {
     use super::*;
 
+    // The general list has the numbers of Arm. Intel has a list of its own, in one of two folders.
+    #[cfg(target_arch = "x86_64")]
+    const HEADERS: &[&str] = &[
+        "/usr/include/asm/unistd_64.h",
+        "/usr/include/x86_64-linux-gnu/asm/unistd_64.h",
+    ];
+    #[cfg(target_arch = "aarch64")]
+    const HEADERS: &[&str] = &["/usr/include/asm-generic/unistd.h"];
+
+    #[test]
+    fn what_linux_refuses_is_an_error() {
+        let no_set = File::open("/dev/null").unwrap();
+        // A folder that cannot be, and then a set of rules that is none.
+        assert!(allow(&no_set, Path::new("/dev/null/x"), READ).is_err());
+        assert!(allow(&no_set, Path::new("/"), READ).is_err());
+        assert!(allow(&no_set, Path::new("/is/not/there"), READ).is_ok());
+    }
+
     #[test]
     fn an_old_linux_is_refused_and_a_newer_one_gets_all_it_knows() {
         assert!(handled(-1).is_err() && handled(2).is_err());
@@ -201,16 +219,7 @@ mod tests {
 
     #[test]
     fn the_numbers_are_those_of_this_linux() {
-        // The general list has the numbers of Arm. Intel has a list of its own, in one of two folders.
-        let places: &[&str] = if cfg!(target_arch = "x86_64") {
-            &[
-                "/usr/include/asm/unistd_64.h",
-                "/usr/include/x86_64-linux-gnu/asm/unistd_64.h",
-            ]
-        } else {
-            &["/usr/include/asm-generic/unistd.h"]
-        };
-        let text: String = places
+        let text: String = HEADERS
             .iter()
             .filter_map(|place| std::fs::read_to_string(place).ok())
             .collect();
