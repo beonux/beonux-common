@@ -69,11 +69,13 @@ One hand-over carries the pictures and the sound of a film. The window holds a p
 
 The window never reads a number from the shared memory. In the locked process one thread must always listen to the orders of the window, as they bring the places back.
 
-On a Ryzen AI 9 HX 370, 29 December 2026, a picture of 3840 x 2160 took about 3 ms, with one copy on each side.
+In a virtual machine on an Apple computer, 29 December 2026, locking a process took 0.17 ms, and a short read then took 196 ns instead of 178 ns.
+
+On a Ryzen AI 9 HX 370, the same day, a picture of 3840 x 2160 took about 3 ms, with one copy on each side.
 
 ## Checks
 
-`make check` runs the lint and the tests. `core/tests/lock.rs` tries every row of its table twice: free, where it must work, and locked in. `core/tests/handover.rs` hands 300 pieces and a jump from a locked process to a window, and sends rubbish. `make fuzz` sends random bytes to the words and the rules of the hand-over. `cargo bench` measures the hand-over. `make coverage` names each line that no test reaches, in the locked process too. The proofs and the benchmarks of the lock are not written yet.
+`make check` runs the lint and the tests. `core/tests/lock.rs` tries every row of its table twice: free, where it must work, and locked in. `core/tests/handover.rs` hands 300 pieces and a jump from a locked process to a window, and sends rubbish. `make fuzz` sends random bytes to the words and the rules of the hand-over. `cargo bench` measures the hand-over and the lock. `make coverage` names each line that no test reaches, in the locked process too.
 
 `make lean` checks [proofs](proofs/CommonProofs/Handover/) about a model of the hand-over, written by hand from the code:
 
@@ -82,6 +84,13 @@ On a Ryzen AI 9 HX 370, 29 December 2026, a picture of 3840 x 2160 took about 3 
 - After 256 records in a row without a use the film is over, so the window never listens for ever.
 - With spare places, sound always finds one, even while the window holds every picture.
 - The parts of a picture never overlap and always lie inside the piece.
+
+And [one](proofs/CommonProofs/Lock/Filter.lean) about a model of the filter for system calls, for any table of refused calls and any number a program can pass:
+
+- Every call gets the answer that is written down for it, and there always is one.
+- A call of the table never gets through, and `clone` starts no new process.
+
+The rules for files (Landlock) are kept by Linux and are tested, not proved.
 
 `make anneal` checks the compiled Rust of the decision that gives a place to the window, for each of its 32 cases: [Anneal](proofs/anneal/) shows that the window takes a piece only when it fits, when the locked process had the place, and when its turn is not over and its time does not go back.
 
