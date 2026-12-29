@@ -201,7 +201,15 @@ mod tests {
 
     #[test]
     fn the_numbers_are_those_of_this_linux() {
-        let places = ["/usr/include/asm/unistd_64.h", "/usr/include/asm-generic/unistd.h"];
+        // The general list has the numbers of Arm. Intel has a list of its own, in one of two folders.
+        let places: &[&str] = if cfg!(target_arch = "x86_64") {
+            &[
+                "/usr/include/asm/unistd_64.h",
+                "/usr/include/x86_64-linux-gnu/asm/unistd_64.h",
+            ]
+        } else {
+            &["/usr/include/asm-generic/unistd.h"]
+        };
         let text: String = places
             .iter()
             .filter_map(|place| std::fs::read_to_string(place).ok())
