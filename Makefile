@@ -2,6 +2,7 @@
 
 # The lock works on Linux only. On a Mac this checks the filter alone.
 check:
+	@python3 scripts/check_names.py
 	@cargo fmt --all --check
 	@cargo fmt --manifest-path fuzz/Cargo.toml -- --check
 	@cargo clippy --locked --workspace --all-targets -- -D warnings
