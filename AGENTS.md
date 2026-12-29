@@ -1,0 +1,8 @@
+# Instructions for beonux-common
+
+The code that Preview, Video and Music share. Follow `sebastienrousseau/standards` and the rules of beonux-core.
+
+- Work on `feat/v0.0.1`, never on `main`. Run `make check` on Linux.
+- No package without the owner's approval by name. `core` has none, and stays so.
+- `unsafe` is in `core/src/lock.rs` only, each block with its reason.
+- A new row in "It may not" comes with a try in `core/tests/lock.rs` that works when free and fails when locked.

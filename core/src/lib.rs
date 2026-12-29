@@ -1,0 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! What the Beonux apps share and what needs no window.
+
+pub mod filter;
+#[cfg(target_os = "linux")]
+pub mod lock;

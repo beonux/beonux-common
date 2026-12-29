@@ -1,0 +1,76 @@
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+
+# beonux-common
+
+The code that the Beonux apps share, in Rust. It runs on other Linux desktops too.
+
+**In preparation.** One part is ready to be tried: the lock.
+
+## The lock
+
+Preview, Video and Music open files that come from strangers. The window opens such a file and hands it to a second process, and that process locks itself in before it reads the first byte. A damaged file can then stop that process, but it finds no files, no network and no other program.
+
+```rust
+use std::path::Path;
+use beonux_common::lock::{Rules, lock};
+
+let rules = Rules {
+    keep: &[film],                                 // this open file, and no other
+    read: &[Path::new("/usr/lib")],                // folders to read
+    devices: &[Path::new("/dev/dri/renderD128")],  // the graphics chip
+};
+lock(&rules)?; // from here on there is no way back
+```
+
+| A locked process may | It may not |
+| :--- | :--- |
+| Use the files it was handed | Use any other file that was still open |
+| Read the folders that were named | Read, list, write or remove anything else |
+| Use the devices that were named | Use other devices, or type into a terminal |
+| Start threads | Start a program or another process |
+| Talk over sockets it already has | Open the network, or reach another program |
+
+It uses Landlock and seccomp, two parts of Linux, and calls them directly: the crate needs no other package. It needs Linux 6.2 or later on a 64-bit Intel, AMD or Arm processor. On an older one `lock` says no, and the app must not read the file.
+
+Limits: a thread of the process may still use all the memory and the processor, and an open file that is handed over can be used in full.
+
+## Checks
+
+`make check` runs the lint and the tests. `core/tests/lock.rs` tries every row of the table twice: free, where it must work, and locked in. The proofs, the benchmarks and the measured coverage are not written yet.
+
+## The beonux-common ecosystem
+
+Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, or read the [USB guide](https://github.com/beonux/beonux-core/blob/main/docs/LIVE-ISO.md) to try it on your computer.
+
+| Component | Purpose | Use case |
+| :--- | :--- | :--- |
+| [beonux.github.io](https://github.com/beonux/beonux.github.io) | The website, beonux.com. | Discover |
+| [beonux-wiki](https://github.com/beonux/beonux-wiki) | The handbook, from the first start to troubleshooting. | Discover |
+| [beonux-typography](https://github.com/beonux/beonux-typography) | How Beonux uses type, as a website in English and French. | Discover |
+| [beonux-core](https://github.com/beonux/beonux-core) | The system image, its installer and its image tests. | Install |
+| [beonux-iso](https://github.com/beonux/beonux-iso) | The earlier builder of a live USB key. beonux-core replaces it. | Install |
+| [beonux-calamares](https://github.com/beonux/beonux-calamares) | The earlier graphical installer. beonux-core replaces it. | Install |
+| [beonux-shell](https://github.com/beonux/beonux-shell) | The top bar, dock, launcher, control centre and lock screen. | Desktop |
+| [beonux-makiniri](https://github.com/beonux/beonux-makiniri) | The window manager of Beonux, and a Mac app with the same layout. | Desktop |
+| [beonux-settings](https://github.com/beonux/beonux-settings) | System Settings, one app for every setting. | Desktop |
+| [beonux-ai](https://github.com/beonux/beonux-ai) | The offline assistant, off until you turn it on. | Desktop |
+| [beonux-fonts](https://github.com/beonux/beonux-fonts) | Beonux Sans, its terminal cut, and fonts for other languages. | Desktop |
+| [beonux-icons](https://github.com/beonux/beonux-icons) | The icons, for light and dark. | Desktop |
+| [beonux-wallpapers](https://github.com/beonux/beonux-wallpapers) | The wallpapers, each for light and dark. | Desktop |
+| [beonux-plymouth](https://github.com/beonux/beonux-plymouth) | The picture while the computer starts. | Desktop |
+| [beonux-common](https://github.com/beonux/beonux-common) | The code that the Beonux apps share. In preparation. | Apps |
+| [beonux-preview](https://github.com/beonux/beonux-preview) | Pictures and PDF files. In preparation. | Apps |
+| [beonux-video](https://github.com/beonux/beonux-video) | Videos. In preparation. | Apps |
+| [beonux-music](https://github.com/beonux/beonux-music) | Music. In preparation. | Apps |
+| [beonux-qr](https://github.com/beonux/beonux-qr) | QR codes, as a Rust library. | System |
+| [beonux-passkey](https://github.com/beonux/beonux-passkey) | Passkeys kept on the computer. In preparation. | System |
+| [beonux-decisions](https://github.com/beonux/beonux-decisions) | The rules for updates and for going back, with their proofs. | System |
+| [beonux-upgrade](https://github.com/beonux/beonux-upgrade) | Updates: look for one, try it, keep it or go back. | Maintenance |
+| [beonux-recovery](https://github.com/beonux/beonux-recovery) | Tools that repair a computer that does not start. | Maintenance |
+| [beonux-press](https://github.com/beonux/beonux-press) | Pictures, artwork and facts for reviewers. | Project |
+| [beonux-i18n](https://github.com/beonux/beonux-i18n) | The words of every translation, their style rules and one check. | Project |
+| [.github](https://github.com/beonux/.github) | The page of the organisation and the rules of the community. | Project |
+
+## License
+
+[MIT or Apache 2.0](LICENSE), at your choice.
