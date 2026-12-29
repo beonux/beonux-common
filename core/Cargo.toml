@@ -13,3 +13,11 @@ workspace = true
 [[test]]
 name = "lock"
 harness = false
+
+[[test]]
+name = "handover"
+harness = false
+
+[[bench]]
+name = "handover"
+harness = false

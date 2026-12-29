@@ -2,5 +2,6 @@
 //! What the Beonux apps share and what needs no window.
 
 pub mod filter;
+pub mod handover;
 #[cfg(target_os = "linux")]
 pub mod lock;

@@ -4,7 +4,7 @@
 
 The code that the Beonux apps share, in Rust. It runs on other Linux desktops too.
 
-**In preparation.** One part is ready to be tried: the lock.
+**In preparation.** Two parts are ready to be tried: the lock and the hand-over.
 
 ## The lock
 
@@ -41,9 +41,36 @@ What GStreamer needs to play a film behind this lock, tried on one AMD computer 
 
 Limits: a thread of the process may still use all the memory and the processor, and an open file that is handed over can be used in full.
 
+## The hand-over
+
+The locked process has no way to the screen or the speakers. It writes finished pictures and sound into a memory that it shares with the window, and the window shows and plays them.
+
+```rust
+use beonux_common::handover::{Event, Handover, hand};
+
+let Handover { mut window, files } = Handover::new(4, largest_picture)?;
+hand(&mut command, files.into()); // the locked process takes them with `received`
+let mut child = command.spawn()?;
+drop(command);
+while let Event::Piece(picture, due) = window.hear()? {
+    // Draw it when it is due. Its place goes back when `picture` is dropped.
+}
+```
+
+| The locked process may | It may not |
+| :--- | :--- |
+| Fill a place that is free | Use a place that the window still holds |
+| Send a picture or a sound that fits into its place | Send numbers that make no picture or sound |
+| Change a picture while it is drawn, which gives a wrong picture | Change the size of the memory |
+| Stop, or send rubbish, which ends the film | Stop the window, or make it wait |
+
+The window never reads a number from the shared memory. In the locked process one thread must always listen to the orders of the window, as they bring the places back.
+
+On a Ryzen AI 9 HX 370, 29 December 2026, a picture of 3840 x 2160 took about 3 ms, with one copy on each side.
+
 ## Checks
 
-`make check` runs the lint and the tests. `core/tests/lock.rs` tries every row of the table twice: free, where it must work, and locked in. The proofs, the benchmarks and the measured coverage are not written yet.
+`make check` runs the lint and the tests. `core/tests/lock.rs` tries every row of its table twice: free, where it must work, and locked in. `core/tests/handover.rs` hands 300 pieces and a jump from a locked process to a window, and sends rubbish. `cargo bench` measures the hand-over. The proofs, the benchmarks of the lock and the measured coverage are not written yet.
 
 ## The beonux-common ecosystem
 
