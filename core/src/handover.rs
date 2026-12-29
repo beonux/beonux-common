@@ -10,12 +10,15 @@
 //! touched, and no number is ever read from the memory. The locked process can change a
 //! piece while the window reads it. That gives a wrong picture and nothing more.
 
+pub mod card;
 pub mod desk;
 mod taken;
 pub mod words;
 
 #[cfg(target_os = "linux")]
 mod memory;
+#[cfg(target_os = "linux")]
+mod passing;
 #[cfg(target_os = "linux")]
 mod reader;
 #[cfg(target_os = "linux")]
@@ -24,6 +27,6 @@ mod window;
 #[cfg(target_os = "linux")]
 pub use memory::{hand, received};
 #[cfg(target_os = "linux")]
-pub use reader::{Orders, Reader, Room};
+pub use reader::{Cards, Orders, Reader, Room, Shown};
 #[cfg(target_os = "linux")]
-pub use window::{Event, Handover, Held, Remote, Window};
+pub use window::{Event, Handover, Held, HeldCard, Remote, Window};

@@ -15,6 +15,9 @@ pub const LARGEST: u32 = 16_384;
 /// The most bytes in one piece of them.
 pub const LONGEST: u32 = 1 << 24;
 
+/// The kind that all pictures have, wherever they are. See [`Piece::kind`].
+pub(crate) const PICTURES: usize = 0;
+
 /// Why the window stops listening.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Wrong {
@@ -61,6 +64,19 @@ pub enum Points {
     Bgra,
 }
 
+impl Points {
+    /// The fewest bytes from one row of light to the next. Nothing when no number is so large.
+    pub(super) fn least(self, width: u32) -> Option<u32> {
+        // Where the colours are for two points together, half a point more still needs its colour.
+        let pairs = width.checked_next_multiple_of(2)?;
+        match self {
+            Self::Nv12 | Self::I420 => Some(pairs),
+            Self::P010 => pairs.checked_mul(2),
+            Self::Bgra => width.checked_mul(4),
+        }
+    }
+}
+
 /// A picture.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Picture {
@@ -94,13 +110,7 @@ impl Picture {
     #[must_use]
     pub fn parts(&self) -> Option<[Part; 3]> {
         let sizes = 1..=LARGEST;
-        // Where the colours are for two points together, half a point more still needs its colour.
-        let pairs = self.width.checked_next_multiple_of(2)?;
-        let least = match self.points {
-            Points::Nv12 | Points::I420 => pairs,
-            Points::P010 => pairs.checked_mul(2)?,
-            Points::Bgra => self.width.checked_mul(4)?,
-        };
+        let least = self.points.least(self.width)?;
         let fits = sizes.contains(&self.width)
             && sizes.contains(&self.height)
             && self.row % 2 == 0
@@ -191,11 +201,22 @@ impl Piece {
     /// Each kind has its own order of time.
     pub(crate) const fn kind(&self) -> usize {
         match self {
-            Self::Picture(_) => 0,
+            Self::Picture(_) => PICTURES,
             Self::Sound(_) => 1,
             Self::Bytes(_) => 2,
         }
     }
+}
+
+/// What the window has of a buffer of the graphics card. See [`super::card`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Buffer {
+    /// It came before.
+    Known,
+    /// It comes now, and its number stands for it from here on.
+    New,
+    /// It comes now, and none of those from before is used again.
+    First,
 }
 
 /// What the locked process says. Every word names the turn it belongs to.
@@ -209,6 +230,15 @@ pub enum Word {
         time: u64,
         /// What it is.
         piece: Piece,
+    },
+    /// A picture is in this buffer of the graphics card, due at this time.
+    Card {
+        /// The number of the buffer.
+        place: u8,
+        /// The time in the film.
+        time: u64,
+        /// Whether the window has the buffer already.
+        buffer: Buffer,
     },
     /// The film or the song is over.
     End,
@@ -232,6 +262,10 @@ impl Word {
                 out[1] = place;
                 out[8..16].copy_from_slice(&time.to_le_bytes());
                 write_piece(&piece, &mut out);
+            }
+            Self::Card { place, time, buffer } => {
+                (out[0], out[1], out[2]) = (6, place, buffer as u8);
+                out[8..16].copy_from_slice(&time.to_le_bytes());
             }
             Self::End => out[0] = 3,
             Self::Note { about, value } => {
@@ -258,6 +292,13 @@ impl Word {
             4 => Self::Note {
                 about: bytes[1],
                 value: long(bytes, 8),
+            },
+            6 => Self::Card {
+                place: bytes[1],
+                time: long(bytes, 8),
+                buffer: *[Buffer::Known, Buffer::New, Buffer::First]
+                    .get(usize::from(bytes[2]))
+                    .ok_or(Wrong::Word)?,
             },
             _ => return Err(Wrong::Word),
         };
@@ -327,7 +368,7 @@ fn read_piece(bytes: &[u8; WORD]) -> Result<Piece, Wrong> {
 }
 
 /// Whether films use these colours. 2 stands for "not said".
-fn known([primaries, transfer, matrix, full]: [u8; 4]) -> bool {
+pub(super) fn known([primaries, transfer, matrix, full]: [u8; 4]) -> bool {
     matches!(primaries, 1 | 2 | 5 | 6 | 9 | 12)
         && matches!(transfer, 1 | 2 | 6 | 13 | 14 | 15 | 16 | 18)
         && matches!(matrix, 1 | 2 | 5 | 6 | 9)
@@ -339,6 +380,8 @@ fn known([primaries, transfer, matrix, full]: [u8; 4]) -> bool {
 pub enum Order {
     /// The window does not need this place any more.
     Free(u8),
+    /// The window does not need this buffer of the graphics card any more.
+    FreeCard(u8),
     /// A new turn begins, as after a jump in the film. What belongs to older turns is not wanted.
     Turn(u32),
     /// A number whose meaning the app knows.
@@ -356,6 +399,7 @@ impl Order {
     pub fn write(&self) -> [u8; ORDER] {
         let (kind, about, value) = match *self {
             Self::Free(place) => (1, place, 0),
+            Self::FreeCard(place) => (4, place, 0),
             Self::Turn(turn) => (2, 0, u64::from(turn)),
             Self::Note { about, value } => (3, about, value),
         };
@@ -374,6 +418,7 @@ impl Order {
         let value = long(bytes, 8);
         let order = match bytes[0] {
             1 => Self::Free(bytes[1]),
+            4 => Self::FreeCard(bytes[1]),
             2 => Self::Turn(short(bytes, 8)),
             3 => Self::Note { about: bytes[1], value },
             _ => return Err(Wrong::Word),
@@ -386,11 +431,11 @@ impl Order {
     }
 }
 
-fn short(bytes: &[u8], at: usize) -> u32 {
+pub(super) fn short(bytes: &[u8], at: usize) -> u32 {
     u32::from_le_bytes(std::array::from_fn(|next| bytes[at + next]))
 }
 
-fn long(bytes: &[u8], at: usize) -> u64 {
+pub(super) fn long(bytes: &[u8], at: usize) -> u64 {
     u64::from_le_bytes(std::array::from_fn(|next| bytes[at + next]))
 }
 

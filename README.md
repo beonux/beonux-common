@@ -73,14 +73,38 @@ In a virtual machine on an Apple computer, 29 December 2026, locking a process t
 
 On a Ryzen AI 9 HX 370, the same day, a picture of 3840 x 2160 took about 3 ms, with one copy on each side.
 
+### Pictures on the graphics card
+
+A decoder on the graphics card writes into a few buffers there, again and again. They can go to the window as they are, without a copy:
+
+```rust,ignore
+let theirs = window.open_cards()?;              // the window, before the other process starts
+let mut cards = reader.cards(theirs, 5)?;       // the locked process: the window may have 5 at a time
+cards.show(turn, &card, file, sample, time)?;   // `sample` is dropped when the picture was drawn
+```
+
+The window hears `Event::Card`. It asks `is_ready` with a limit, draws from the file and drops the picture. `show` answers `Shown::Copy` when a picture cannot go this way. It then goes through the memory like any other, so keep that way open.
+
+| The locked process may | It may not |
+| :--- | :--- |
+| Name a buffer that came before or comes now | Name one that the window still has, or never got |
+| Send a buffer of a graphics driver | Send any other file |
+| Say where light and colour lie inside the buffer | Say that they lie outside |
+| Send a picture that never gets ready, which costs that picture | Make the window wait longer than it wants |
+
+Limits: only the graphics driver knows where the card has packed something, so it must check that itself. A decoder that was taken over can also keep the graphics card busy, as it needs the card for its work.
+
+A film of 3840 x 2160 at 60 pictures per second took 1.0 ms of processor time per picture in the locked process and 1.9 ms in the window, on the same Ryzen AI 9 HX 370.
+
 ## Checks
 
-`make check` runs the lint and the tests. `core/tests/lock.rs` tries every row of its table twice: free, where it must work, and locked in. `core/tests/handover.rs` hands 300 pieces and a jump from a locked process to a window, and sends rubbish. `make fuzz` sends random bytes to the words and the rules of the hand-over. `cargo bench` measures the hand-over and the lock. `make coverage` names each line that no test reaches, in the locked process too.
+`make check` runs the lint and the tests. `core/tests/lock.rs` tries every row of its table twice: free, where it must work, and locked in. `core/tests/handover.rs` hands 300 pieces and a jump from a locked process to a window, and sends rubbish. `core/tests/card.rs` does the same with buffers from `/dev/udmabuf`, and says so when your computer does not let you use that. `make fuzz` sends random bytes to the words and the rules of the hand-over. `cargo bench` measures the hand-over and the lock. `make coverage` names each line that no test reaches, in the locked process too.
 
 `make lean` checks [proofs](proofs/CommonProofs/Handover/) about a model of the hand-over, written by hand from the code:
 
 - Each place is with one side at any time, never with both.
 - Every piece that the window accepts lies inside the memory, and time never runs backwards among pictures or among sound.
+- When the window accepts a picture on the graphics card, it has the buffer open, and light and colour lie inside it.
 - After 256 records in a row without a use the film is over, so the window never listens for ever.
 - With spare places, sound always finds one, even while the window holds every picture.
 - The parts of a picture never overlap and always lie inside the piece.

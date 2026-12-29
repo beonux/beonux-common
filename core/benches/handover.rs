@@ -2,6 +2,10 @@
 //! What it costs to hand over a 4K picture and a piece of sound.
 #![allow(missing_docs)]
 
+#[cfg(target_os = "linux")]
+#[path = "../tests/support/buffer.rs"]
+mod buffer;
+
 #[cfg(not(target_os = "linux"))]
 fn main() {}
 
@@ -11,6 +15,8 @@ fn main() {
     use std::time::{Duration, Instant};
 
     use beonux_common::handover::desk::Desk;
+    use std::os::fd::AsFd;
+
     use beonux_common::handover::words::{Picture, Piece, Points, Samples, Sound, Word};
     use beonux_common::handover::{Event, Handover, Reader};
 
@@ -60,6 +66,34 @@ fn main() {
             (0..200).map(step).skip(20).collect(),
             Duration::from_millis(limit),
         );
+    }
+
+    // Needs /dev/udmabuf. The size does not matter: only a number goes to the window.
+    if let Ok(made) = buffer::make(4096) {
+        let mut both = Handover::new(1, 64).unwrap();
+        let theirs = both.window.open_cards().unwrap();
+        let (reader, mut orders) = Reader::new(both.files, 1, 64).unwrap();
+        let mut cards = reader.cards(theirs, 1).unwrap();
+        let card = buffer::picture(64, 16).0;
+        made.fill(7);
+        assert_eq!(buffer::ends(made.buffer.as_fd(), 4096), [7; 2]);
+        let step = |time| {
+            let start = Instant::now();
+            cards.show(0, &card, made.buffer.as_fd(), (), time).unwrap();
+            let Event::Card(held, _) = both.window.hear().unwrap() else {
+                panic!("not a picture on the card")
+            };
+            assert!(held.is_ready(Duration::ZERO));
+            drop(held);
+            let taken = start.elapsed();
+            both.window.remote().note(0, 0).unwrap();
+            orders.hear().unwrap();
+            taken
+        };
+        let times = (0..2000).map(step).skip(20).collect();
+        tell("show a picture on the graphics card", times, Duration::from_millis(1));
+    } else {
+        println!("not measured: /dev/udmabuf cannot be used");
     }
 
     let word = Word::Piece {

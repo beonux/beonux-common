@@ -3,6 +3,7 @@
 //! what it describes can be.
 #![no_main]
 
+use beonux_common::handover::card::{CARD, Card};
 use beonux_common::handover::words::{LARGEST, Order, Piece, Word};
 use libfuzzer_sys::fuzz_target;
 
@@ -21,7 +22,37 @@ fn check(piece: Piece) {
     assert_eq!(end, bytes);
 }
 
+/// Light and colour of an accepted picture lie inside the buffer, whatever the numbers are.
+fn check_card(bytes: &[u8; CARD], size: u64) {
+    let Ok(card) = Card::read(bytes, bytes[0], size) else {
+        return;
+    };
+    assert_eq!(card.write(bytes[0]), *bytes);
+    for (plane, rows) in card.planes.iter().zip([card.height, card.height.div_ceil(2)]) {
+        assert!(plane.row >= card.width);
+        assert!(u64::from(plane.start) + u64::from(plane.row) * u64::from(rows) <= size);
+    }
+}
+
+/// A card that is close to a right one, so that the last rules are reached as well.
+fn close(mut bytes: [u8; CARD]) -> [u8; CARD] {
+    (bytes[1], bytes[2], bytes[3]) = (bytes[1] & 1, 2 + (bytes[2] & 3), 0);
+    bytes[4..8].copy_from_slice(&[1, 1, 1, 0]);
+    for high in [10, 11, 14, 15, 27, 30, 31, 35, 38, 39, 43, 46, 47, 51, 54, 55] {
+        bytes[high] = 0;
+    }
+    if bytes[2] == 2 {
+        bytes[40..].fill(0);
+    }
+    bytes
+}
+
 fuzz_target!(|bytes: &[u8]| {
+    if let (Some(record), Some(size)) = (bytes.first_chunk(), bytes.last_chunk()) {
+        let size = u64::from_le_bytes(*size);
+        check_card(record, size);
+        check_card(&close(*record), size >> 32);
+    }
     if let Some(Ok((word, turn))) = bytes.first_chunk().map(Word::read) {
         assert_eq!(word.write(turn), bytes[..32]);
         if let Word::Piece { piece, .. } = word {

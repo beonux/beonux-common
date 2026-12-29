@@ -33,6 +33,14 @@ fn piece(piece: Piece) -> Word {
     }
 }
 
+fn card(buffer: Buffer) -> Word {
+    Word::Card {
+        place: 31,
+        time: 5,
+        buffer,
+    }
+}
+
 #[test]
 fn a_word_that_is_written_is_read_again() {
     let mut other = FILM;
@@ -54,6 +62,9 @@ fn a_word_that_is_written_is_read_again() {
         piece(Piece::Sound(SONG)),
         piece(Piece::Sound(small)),
         piece(Piece::Bytes(TITLE)),
+        card(Buffer::Known),
+        card(Buffer::New),
+        card(Buffer::First),
         Word::End,
         Word::Note {
             about: 255,
@@ -65,6 +76,7 @@ fn a_word_that_is_written_is_read_again() {
     }
     for order in [
         Order::Free(9),
+        Order::FreeCard(31),
         Order::Turn(u32::MAX),
         Order::Note { about: 1, value: 5 },
     ] {
@@ -87,6 +99,7 @@ fn a_byte_that_means_nothing_must_be_zero() {
         (bytes, [2].into_iter().chain(20..32).collect()),
         (note, [2, 3].into_iter().chain(16..32).collect()),
         (end, (1..4).chain(8..32).collect()),
+        (card(Buffer::First).write(1), [3].into_iter().chain(16..32).collect()),
     ] {
         for at in free {
             let mut wrong = word;
@@ -95,9 +108,10 @@ fn a_byte_that_means_nothing_must_be_zero() {
             tried += 1;
         }
     }
-    assert_eq!(tried, 1 + 8 + 13 + 18 + 27);
+    assert_eq!(tried, 1 + 8 + 13 + 18 + 27 + 17);
     for (order, free) in [
         (Order::Free(1), 2..16),
+        (Order::FreeCard(1), 2..16),
         (Order::Turn(1), 12..16),
         (Order::Note { about: 1, value: 1 }, 2..8),
     ] {
@@ -111,17 +125,21 @@ fn a_byte_that_means_nothing_must_be_zero() {
 
 #[test]
 fn unknown_kinds_and_forms_are_refused() {
-    for kind in [0].into_iter().chain(6..=255) {
+    for kind in [0].into_iter().chain(7..=255) {
         let mut word = Word::End.write(0);
         word[0] = kind;
         assert_eq!(Word::read(&word), Err(Wrong::Word));
     }
-    for kind in [0].into_iter().chain(4..=255) {
+    for kind in [0].into_iter().chain(5..=255) {
         let mut order = Order::Free(0).write();
         order[0] = kind;
         assert_eq!(Order::read(&order), Err(Wrong::Word));
     }
-    for (word, first) in [(piece(Piece::Picture(FILM)), 4), (piece(Piece::Sound(SONG)), 2)] {
+    for (word, first) in [
+        (piece(Piece::Picture(FILM)), 4),
+        (piece(Piece::Sound(SONG)), 2),
+        (card(Buffer::Known), 3),
+    ] {
         for form in first..=255 {
             let mut bytes = word.write(0);
             bytes[2] = form;

@@ -11,6 +11,10 @@ use super::desk::{Desk, MOST, News};
 use super::memory::{Shared, sealed};
 use super::words::{Order, Piece, WORD};
 
+mod cards;
+
+pub use cards::HeldCard;
+
 /// Both ends of a hand-over, before the other process starts.
 #[derive(Debug)]
 pub struct Handover {
@@ -45,7 +49,7 @@ impl Handover {
             pieces,
         });
         Ok(Self {
-            window: Window { shared },
+            window: Window { shared, buffers: None },
             files: [file, their_pieces.into(), their_orders.into()],
         })
     }
@@ -100,6 +104,8 @@ impl Common {
 pub enum Event {
     /// A piece to show or to play, due at a time in thousand millionths of a second.
     Piece(Held, u64),
+    /// A picture on the graphics card, due at a time. It comes only after [`Window::open_cards`].
+    Card(HeldCard, u64),
     /// The film or the song is over.
     End,
     /// A number whose meaning the app knows. Check it: it may be anything.
@@ -115,6 +121,7 @@ pub enum Event {
 #[derive(Debug)]
 pub struct Window {
     shared: Arc<Common>,
+    buffers: Option<cards::Buffers>,
 }
 
 impl Window {
@@ -129,16 +136,31 @@ impl Window {
             let mut bytes = [0; WORD];
             (&self.shared.pieces).read_exact(&mut bytes)?;
             let news = self.shared.desk().hear(&bytes).map_err(Error::other)?;
-            match news {
-                News::Piece { place, time, piece } => {
-                    let shared = Arc::clone(&self.shared);
-                    return Ok(Event::Piece(Held { shared, place, piece }, time));
-                }
-                News::Old(place) => self.shared.give_back(place)?,
-                News::End => return Ok(Event::End),
-                News::Note { about, value } => return Ok(Event::Note { about, value }),
-                News::Nothing => {}
+            if let Some(event) = self.event(news)? {
+                return Ok(event);
             }
+        }
+    }
+
+    /// What the app hears of it. What is old goes straight back.
+    fn event(&mut self, news: News) -> Result<Option<Event>> {
+        match news {
+            News::Piece { place, time, piece } => {
+                let shared = Arc::clone(&self.shared);
+                Ok(Some(Event::Piece(Held { shared, place, piece }, time)))
+            }
+            News::Card { place, time, buffer } => {
+                self.take_in(place, buffer)?;
+                self.held_card(place).map(|held| Some(Event::Card(held, time)))
+            }
+            News::Old(place) => self.shared.give_back(place).map(|()| None),
+            News::OldCard(place, buffer) => {
+                self.take_in(place, buffer)?;
+                self.shared.give_back_card(place).map(|()| None)
+            }
+            News::End => Ok(Some(Event::End)),
+            News::Note { about, value } => Ok(Some(Event::Note { about, value })),
+            News::Nothing => Ok(None),
         }
     }
 

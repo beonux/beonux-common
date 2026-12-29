@@ -18,6 +18,10 @@ harness = false
 name = "handover"
 harness = false
 
+[[test]]
+name = "card"
+harness = false
+
 [[bench]]
 name = "handover"
 harness = false

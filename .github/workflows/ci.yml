@@ -24,6 +24,9 @@ jobs:
         system: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.system }}
     timeout-minutes: 10
+    env:
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: ${{ github.workspace }}/scripts/run_test.sh
+      CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER: ${{ github.workspace }}/scripts/run_test.sh
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

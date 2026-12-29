@@ -11,9 +11,14 @@ use super::memory::Shared;
 use super::window::whole;
 use super::words::{ORDER, Order, Piece, Word, Wrong};
 
+mod cards;
+
+pub use cards::{Cards, Shown};
+
 #[derive(Debug)]
 struct State {
     free: Places,
+    lent: cards::Lent,
     turn: u32,
     gone: bool,
 }
@@ -69,6 +74,7 @@ impl Reader {
             pieces: pieces.into(),
             state: Mutex::new(State {
                 free: Places::first(count),
+                lent: cards::Lent::default(),
                 turn: 0,
                 gone: false,
             }),
@@ -213,6 +219,12 @@ impl Orders {
                 .and_then(|()| Order::read(&bytes).map_err(Error::other));
             match order {
                 Ok(Order::Free(place)) => self.common.give_back(place),
+                Ok(Order::FreeCard(place)) => {
+                    let kept = self.common.state().lent.end(place);
+                    self.common.changed.notify_all();
+                    // The decoder may do much when it gets its buffer back, so no lock is held.
+                    drop(kept);
+                }
                 Ok(Order::Turn(turn)) => {
                     self.common.change(|state| state.turn = turn);
                     return Ok(Order::Turn(turn));
