@@ -32,6 +32,13 @@ lock(&rules)?; // from here on there is no way back
 
 It uses Landlock and seccomp, two parts of Linux, and calls them directly: the crate needs no other package. It needs Linux 6.2 or later on a 64-bit Intel, AMD or Arm processor. On an older one `lock` says no, and the app must not read the file.
 
+What GStreamer needs to play a film behind this lock, tried on one AMD computer with GStreamer 1.28.10; other graphics chips were not tried:
+
+| Rule | With the processor | With the graphics chip, in addition |
+| :--- | :--- | :--- |
+| `read` | `/usr/lib` and a list of plugins made before | `/sys/class`, and the one folder that `/sys/class/drm/renderD128` points to |
+| `devices` | none | `/dev/dri/renderD128` |
+
 Limits: a thread of the process may still use all the memory and the processor, and an open file that is handed over can be used in full.
 
 ## Checks
