@@ -10,6 +10,13 @@ const FILM: Picture = Picture {
     row: 1920,
     colours: [1, 1, 1, 0],
 };
+const PAGE: Picture = Picture {
+    points: Points::Bgra,
+    width: 3,
+    height: 5,
+    row: 12,
+    colours: [1, 13, 2, 1],
+};
 const SONG: Sound = Sound {
     samples: Samples::F32,
     channels: 2,
@@ -42,6 +49,7 @@ fn a_word_that_is_written_is_read_again() {
             points: Points::I420,
             ..FILM
         })),
+        piece(Piece::Picture(PAGE)),
         piece(Piece::Sound(SONG)),
         piece(Piece::Sound(small)),
         Word::End,
@@ -109,7 +117,7 @@ fn unknown_kinds_and_forms_are_refused() {
         order[0] = kind;
         assert_eq!(Order::read(&order), Err(Wrong::Word));
     }
-    for (word, first) in [(piece(Piece::Picture(FILM)), 3), (piece(Piece::Sound(SONG)), 2)] {
+    for (word, first) in [(piece(Piece::Picture(FILM)), 4), (piece(Piece::Sound(SONG)), 2)] {
         for form in first..=255 {
             let mut bytes = word.write(0);
             bytes[2] = form;
@@ -139,6 +147,8 @@ fn a_picture_that_cannot_be_is_refused() {
     wrong(|picture| picture.row = 1921);
     wrong(|picture| picture.row = 4 * LARGEST + 2);
     wrong(|picture| picture.points = Points::P010); // two bytes for each point do not fit into the row
+    wrong(|picture| (picture.points, picture.row) = (Points::Bgra, 4 * 1919 - 2)); // nor do four
+    wrong(|picture| (picture.points, picture.width) = (Points::Bgra, u32::MAX));
     wrong(|picture| picture.colours = [3, 1, 1, 0]);
     wrong(|picture| picture.colours = [1, 3, 1, 0]);
     wrong(|picture| picture.colours = [1, 1, 3, 0]);
@@ -183,6 +193,10 @@ fn the_parts_of_a_picture_follow_each_other() {
     assert_eq!(starts(Points::Nv12, 4, 4, 6), ([(0, 6, 4), (24, 6, 2), (36, 6, 0)], 36));
     assert_eq!(starts(Points::P010, 3, 3, 8), ([(0, 8, 3), (24, 8, 2), (40, 8, 0)], 40));
     assert_eq!(starts(Points::I420, 3, 3, 4), ([(0, 4, 3), (12, 2, 2), (16, 2, 2)], 20));
+    assert_eq!(
+        starts(Points::Bgra, 3, 5, 12),
+        ([(0, 12, 5), (60, 12, 0), (60, 12, 0)], 60)
+    );
     let largest = starts(Points::I420, LARGEST, LARGEST, 4 * LARGEST).1;
     assert_eq!(largest, 4 * 16_384 * 16_384 * 3 / 2);
     assert_eq!(Piece::Sound(SONG).bytes(), Some(1024 * 2 * 4));

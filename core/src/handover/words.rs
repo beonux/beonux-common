@@ -54,6 +54,9 @@ pub enum Points {
     P010,
     /// Light and the two colours in three parts, 8 bits.
     I420,
+    /// Blue, green, red and how much covers what is below, a byte each, in one part. The
+    /// colours are multiplied with the last one already. For pages and photos.
+    Bgra,
 }
 
 /// A picture.
@@ -83,15 +86,19 @@ pub struct Part {
 }
 
 impl Picture {
-    /// The parts of the picture, one directly after the other. A third one that is not there is empty.
+    /// The parts of the picture, one directly after the other. One that is not there is empty.
     ///
     /// Nothing when the numbers make no picture.
     #[must_use]
     pub fn parts(&self) -> Option<[Part; 3]> {
         let sizes = 1..=LARGEST;
-        let bytes = if self.points == Points::P010 { 2 } else { 1 };
-        // Half a point more to the right still needs its colour.
-        let least = self.width.checked_next_multiple_of(2)?.checked_mul(bytes)?;
+        // Where the colours are for two points together, half a point more still needs its colour.
+        let pairs = self.width.checked_next_multiple_of(2)?;
+        let least = match self.points {
+            Points::Nv12 | Points::I420 => pairs,
+            Points::P010 => pairs.checked_mul(2)?,
+            Points::Bgra => self.width.checked_mul(4)?,
+        };
         let fits = sizes.contains(&self.width)
             && sizes.contains(&self.height)
             && self.row % 2 == 0
@@ -101,15 +108,16 @@ impl Picture {
         }
         let (row, rows) = (self.row as usize, self.height as usize);
         let (light, half) = (row * rows, rows.div_ceil(2));
-        let (colour, third) = match self.points {
-            Points::I420 => (row / 2, half),
-            Points::Nv12 | Points::P010 => (row, 0),
+        let (colour, second, third) = match self.points {
+            Points::I420 => (row / 2, half, half),
+            Points::Nv12 | Points::P010 => (row, half, 0),
+            Points::Bgra => (row, 0, 0),
         };
         let part = |start, row, rows| Part { start, row, rows };
         Some([
             part(0, row, rows),
-            part(light, colour, half),
-            part(light + colour * half, colour, third),
+            part(light, colour, second),
+            part(light + colour * second, colour, third),
         ])
     }
 }
@@ -266,7 +274,7 @@ fn read_piece(bytes: &[u8; WORD]) -> Result<Piece, Wrong> {
         if !known(colours) {
             return Err(Wrong::Shape);
         }
-        let points = [Points::Nv12, Points::P010, Points::I420];
+        let points = [Points::Nv12, Points::P010, Points::I420, Points::Bgra];
         Piece::Picture(Picture {
             points: *points.get(usize::from(bytes[2])).ok_or(Wrong::Word)?,
             width: numbers[0],
