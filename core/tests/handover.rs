@@ -184,7 +184,8 @@ mod linux {
         assert!((0..3).all(|number| send(&reader, 0, number)));
         let held = piece(&mut window).0;
         let waiting = thread::spawn(move || (send(&reader, 0, 3), reader));
-        window.remote().new_turn(JUMP, 0).unwrap();
+        assert_eq!(window.remote().new_turn(JUMP, 0).unwrap(), 1);
+        assert_eq!(window.turn(), 0, "what the window holds is from before the jump");
         assert_eq!(orders.hear().unwrap(), Order::Turn(1));
         let (sent, reader) = waiting.join().unwrap();
         assert!(!sent, "the piece is not wanted any more");
@@ -193,6 +194,7 @@ mod linux {
         reader.note(0, DONE, 7).unwrap(); // from before the jump, so nobody hears it
         reader.note(1, DONE, 0).unwrap();
         assert!(matches!(window.hear().unwrap(), Event::Note { about: DONE, value: 0 }));
+        assert_eq!(window.turn(), 1);
         window.remote().note(DONE, 9).unwrap();
         assert_eq!(orders.hear().unwrap(), Order::Note { about: DONE, value: 9 });
         assert!(send(&reader, 1, 0) && send(&reader, 1, 0));

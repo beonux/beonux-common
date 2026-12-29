@@ -242,6 +242,12 @@ impl Desk {
         self.broken.get_or_insert(wrong);
     }
 
+    /// The turn that the window has begun last.
+    #[must_use]
+    pub fn turn(&self) -> u32 {
+        self.turn
+    }
+
     /// Begin a new turn, as after a jump, and name it. Only the window can do this, so the
     /// patience with old records may begin again.
     pub fn new_turn(&mut self) -> u32 {

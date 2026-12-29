@@ -49,7 +49,11 @@ impl Handover {
             pieces,
         });
         Ok(Self {
-            window: Window { shared, buffers: None },
+            window: Window {
+                shared,
+                buffers: None,
+                turn: 0,
+            },
             files: [file, their_pieces.into(), their_orders.into()],
         })
     }
@@ -122,6 +126,7 @@ pub enum Event {
 pub struct Window {
     shared: Arc<Common>,
     buffers: Option<cards::Buffers>,
+    turn: u32,
 }
 
 impl Window {
@@ -135,11 +140,24 @@ impl Window {
         loop {
             let mut bytes = [0; WORD];
             (&self.shared.pieces).read_exact(&mut bytes)?;
-            let news = self.shared.desk().hear(&bytes).map_err(Error::other)?;
+            let news = {
+                let mut desk = self.shared.desk();
+                self.turn = desk.turn();
+                desk.hear(&bytes).map_err(Error::other)?
+            };
             if let Some(event) = self.event(news)? {
                 return Ok(event);
             }
         }
+    }
+
+    /// The turn of the event that was heard last. [`Remote::new_turn`] names them.
+    ///
+    /// Another thread may begin a new turn while this one still carries an event to where it
+    /// is shown. There the numbers say that the event is old.
+    #[must_use]
+    pub fn turn(&self) -> u32 {
+        self.turn
     }
 
     /// What the app hears of it. What is old goes straight back.
@@ -177,17 +195,19 @@ pub struct Remote(Arc<Common>);
 
 impl Remote {
     /// Begin a new turn, as for a jump in the film, and send a note with it. Pieces from
-    /// before are not heard any more. Drop those that still wait to be shown.
+    /// before are not heard any more. Drop those that still wait to be shown, and any with
+    /// another [`Window::turn`] than the number that this gives.
     ///
     /// # Errors
     ///
     /// When the locked process has stopped or does not listen.
-    pub fn new_turn(&self, about: u8, value: u64) -> Result<()> {
+    pub fn new_turn(&self, about: u8, value: u64) -> Result<u32> {
         // The lock is held, so that no other thread sends its turn in between.
         let mut desk = self.0.desk();
         let turn = desk.new_turn();
         self.0.say(Order::Turn(turn))?;
-        self.0.say(Order::Note { about, value })
+        self.0.say(Order::Note { about, value })?;
+        Ok(turn)
     }
 
     /// Send a number whose meaning the app knows.
