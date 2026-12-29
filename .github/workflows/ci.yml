@@ -29,6 +29,10 @@ jobs:
         with:
           persist-credentials: false
       - run: make check
+      - name: Every line is reached by a test
+        run: |
+          rustup component add llvm-tools
+          make coverage
       - name: Test with the oldest Rust that Cargo.toml promises
         run: |
           oldest=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)

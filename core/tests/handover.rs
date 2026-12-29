@@ -23,18 +23,26 @@ mod linux {
     use std::thread;
     use std::time::Duration;
 
-    use beonux_common::handover::words::{Order, Piece, Points, Samples, Sound, Word, Wrong};
+    use beonux_common::handover::words::{Order, Picture, Piece, Points, Samples, Sound, Word, Wrong};
     use beonux_common::handover::{Event, Handover, Held, Orders, Reader, Window, hand, received};
     use beonux_common::lock::{Rules, lock};
 
     const PLACES: u8 = 3;
-    const SIZE: usize = 5000;
+    const SIZE: usize = 5056;
     /// 4000 bytes.
     const SOUND: Piece = Piece::Sound(Sound {
         samples: Samples::S16,
         channels: 2,
         rate: 48_000,
         frames: 1000,
+    });
+    /// 384 bytes.
+    const PICTURE: Piece = Piece::Picture(Picture {
+        points: Points::Nv12,
+        width: 16,
+        height: 16,
+        row: 16,
+        colours: [1, 1, 1, 0],
     });
     /// An app gives its own meaning to notes.
     const JUMP: u8 = 1;
@@ -49,6 +57,7 @@ mod linux {
             ("a slow window makes the other side wait", slow_window),
             ("a jump frees whoever waits for a place", jump),
             ("a place comes back when it is not sent", not_sent),
+            ("pictures leave a place for the sound", spare_places),
             ("a piece that does not fit is not sent", too_large),
             ("rubbish ends the film and not the window", rubbish),
             ("a side that is gone is noticed", gone),
@@ -74,7 +83,7 @@ mod linux {
     }
 
     fn send(reader: &Reader, turn: u32, number: u64) -> bool {
-        let Some(mut room) = reader.room(turn).unwrap() else {
+        let Some(mut room) = reader.room(turn, 0).unwrap() else {
             return false;
         };
         let (first, second) = (&pattern(number)[..1500], &pattern(number)[1500..]);
@@ -193,13 +202,48 @@ mod linux {
     fn not_sent() {
         let (_window, reader, _orders) = pair();
         for _ in 0..10 {
-            drop(reader.room(0).unwrap().unwrap());
+            drop(reader.room(0, 0).unwrap().unwrap());
+        }
+    }
+
+    /// The window holds each picture until the sound has come to it.
+    fn spare_places() {
+        let (mut window, reader, mut orders) = pair();
+        thread::spawn(move || while orders.hear().is_ok() {});
+        let pictures = reader.clone();
+        let sender = thread::spawn(move || {
+            for time in 1..=5 {
+                pictures.room(0, 1).unwrap().unwrap().send(PICTURE, time * 10).unwrap();
+            }
+        });
+        let (mut waiting, mut shown) = (Vec::new(), 0);
+        for now in 0..=50 {
+            assert!(send(&reader, 0, now));
+            loop {
+                let (held, time) = piece(&mut window);
+                if held.piece() == SOUND {
+                    assert_eq!(time, now);
+                    break;
+                }
+                assert_eq!(held.pointer().addr() % 64, 0);
+                waiting.push((held, time));
+                assert!(waiting.len() < usize::from(PLACES), "the last place is for the sound");
+            }
+            shown += waiting.iter().filter(|(_, time)| *time <= now).count();
+            waiting.retain(|(_, time)| *time > now);
+        }
+        sender.join().unwrap();
+        while shown + waiting.len() < 5 {
+            waiting.push(piece(&mut window));
+        }
+        for spare in [PLACES, u8::MAX] {
+            assert_eq!(reader.room(0, spare).unwrap_err().kind(), ErrorKind::InvalidInput);
         }
     }
 
     fn too_large() {
         let (mut window, reader, _orders) = pair();
-        let mut room = reader.room(0).unwrap().unwrap();
+        let mut room = reader.room(0, 0).unwrap().unwrap();
         room.write(SIZE - 1, &[1]).unwrap();
         assert!(room.write(SIZE, &[1]).is_err() && room.write(usize::MAX, &[1]).is_err());
         let large = Piece::Sound(Sound {
@@ -215,7 +259,7 @@ mod linux {
             rate: 48_000,
             frames: 1,
         });
-        assert!(reader.room(0).unwrap().unwrap().send(none, 0).is_err());
+        assert!(reader.room(0, 0).unwrap().unwrap().send(none, 0).is_err());
         assert!((0..3).all(|number| send(&reader, 0, number)), "the places came back");
         let (held, _) = piece(&mut window);
         let mut few = [0; 10];
@@ -236,7 +280,7 @@ mod linux {
     }
 
     fn rubbish() {
-        let wide = beonux_common::handover::words::Picture {
+        let wide = Picture {
             points: Points::Nv12,
             width: 1920,
             height: 1080,
@@ -278,10 +322,10 @@ mod linux {
         let (window, reader, mut listening) = pair();
         let waiting = reader.clone();
         assert!((0..3).all(|number| send(&reader, 0, number)));
-        let waiting = thread::spawn(move || waiting.room(0).is_err());
+        let waiting = thread::spawn(move || waiting.room(0, 0).is_err());
         drop(window);
         assert!(listening.hear().is_err() && waiting.join().unwrap());
-        assert!(reader.room(0).is_err() && reader.end(0).is_err());
+        assert!(reader.room(0, 0).is_err() && reader.end(0).is_err());
 
         // An order that does not exist.
         let both = Handover::new(PLACES, SIZE).unwrap();
@@ -309,11 +353,13 @@ mod linux {
     }
 
     fn sizes() {
-        for (count, size) in [(0, 1), (33, 1), (1, 0), (2, usize::MAX), (1, usize::MAX)] {
+        for (count, size) in [(0, 1), (33, 1), (1, 0), (2, usize::MAX), (1, usize::MAX - 63), (1, 100)] {
             assert_eq!(Handover::new(count, size).unwrap_err().kind(), ErrorKind::InvalidInput);
         }
-        let both = Handover::new(1, 100).unwrap();
-        assert!(Reader::new(both.files, 2, 100).is_err(), "the memory is shorter");
+        let both = Handover::new(1, 128).unwrap();
+        assert!(Reader::new(both.files, 2, 128).is_err(), "the memory is shorter");
+        // Linux has no room for this one in the addresses of a process.
+        assert_eq!(Handover::new(1, 1 << 60).unwrap_err().kind(), ErrorKind::OutOfMemory);
         // The place for a picture of 16384 x 16384 with 10 bits costs nothing while it is empty.
         assert!(Handover::new(4, 805_306_368).is_ok());
     }

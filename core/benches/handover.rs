@@ -46,7 +46,7 @@ fn main() {
         let (mut window, from, mut into) = (both.window, vec![7; size], vec![0; size]);
         let step = |time| {
             let start = Instant::now();
-            let mut room = reader.room(0).unwrap().unwrap();
+            let mut room = reader.room(0, 0).unwrap().unwrap();
             room.write(0, &from).unwrap();
             room.send(piece, time).unwrap();
             let Event::Piece(held, _) = window.hear().unwrap() else {

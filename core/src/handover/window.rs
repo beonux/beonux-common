@@ -24,12 +24,12 @@ impl Handover {
     /// Make a memory with `count` places of `size` bytes.
     ///
     /// Linux gives memory to a place only when something is written into it, so `size` can
-    /// be that of the largest picture.
+    /// be that of the largest picture, rounded up with `next_multiple_of(64)`.
     ///
     /// # Errors
     ///
-    /// When `count` is not from 1 to 32, when `size` is 0 or far too large, or when Linux
-    /// has no memory or open file left.
+    /// When `count` is not from 1 to 32, when `size` is 0, far too large or not a multiple
+    /// of 64, or when Linux has no memory or open file left.
     pub fn new(count: u8, size: usize) -> Result<Self> {
         let bytes = whole(count, size)?;
         let file = sealed(bytes)?;
@@ -51,10 +51,14 @@ impl Handover {
     }
 }
 
+/// Each place starts at a multiple of this, so any kind of number may be read there.
+const STEP: usize = 64;
+
 /// The size of the whole memory.
 pub(super) fn whole(count: u8, size: usize) -> Result<usize> {
     let bytes = usize::from(count).checked_mul(size);
-    let fits = |bytes: &usize| (1..=MOST).contains(&count) && size > 0 && isize::try_from(*bytes).is_ok();
+    let fits =
+        |bytes: &usize| (1..=MOST).contains(&count) && size > 0 && size % STEP == 0 && isize::try_from(*bytes).is_ok();
     bytes.filter(fits).ok_or_else(|| Error::from(ErrorKind::InvalidInput))
 }
 
@@ -84,10 +88,10 @@ impl Common {
 
     fn give_back(&self, place: u8) -> Result<()> {
         let mut desk = self.desk();
-        if desk.give_back(place) {
-            self.say(Order::Free(place))?;
-        }
-        Ok(())
+        // Only a piece that was heard has a place, and it comes here once.
+        let ours = desk.give_back(place);
+        debug_assert!(ours, "place {place} was not with the window");
+        self.say(Order::Free(place))
     }
 }
 
@@ -206,7 +210,7 @@ impl Held {
     /// Where it is, for a library that copies [`Held::bytes`] bytes from there itself.
     ///
     /// Never make a reference from it: the locked process may change the bytes at any time.
-    /// It is valid as long as this piece is held.
+    /// It is valid as long as this piece is held, and it is a multiple of 64.
     #[must_use]
     pub fn pointer(&self) -> *const u8 {
         self.shared.memory.at(self.start())

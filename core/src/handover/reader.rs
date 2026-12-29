@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The side of the locked process.
 
-use std::io::{Error, Read, Result, Write};
+use std::io::{Error, ErrorKind, Read, Result, Write};
 use std::os::fd::OwnedFd;
 use std::os::unix::net::UnixStream;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
@@ -21,6 +21,7 @@ struct State {
 #[derive(Debug)]
 struct Common {
     memory: Shared,
+    count: u8,
     size: usize,
     pieces: UnixStream,
     state: Mutex<State>,
@@ -63,6 +64,7 @@ impl Reader {
         let [memory, pieces, orders] = files;
         let common = Arc::new(Common {
             memory: Shared::new(&memory, whole(count, size)?, true)?,
+            count,
             size,
             pieces: pieces.into(),
             state: Mutex::new(State {
@@ -79,15 +81,22 @@ impl Reader {
         Ok((Self(common), orders))
     }
 
-    /// Wait for a free place. Nothing when the window has begun a turn after `turn`: what
-    /// was read for `turn` is not wanted any more.
+    /// Wait until more than `spare` places are free, and take one. Nothing when the window
+    /// has begun a turn after `turn`: what was read for `turn` is not wanted any more.
+    ///
+    /// Pictures and sound share the places, and a picture is held until the sound has come
+    /// to it. So pictures must leave spare places, or the sound finds none and both wait
+    /// for ever. Sound itself needs no spare place.
     ///
     /// The orders must be read by another thread meanwhile, as they bring the places back.
     ///
     /// # Errors
     ///
-    /// When the window is gone.
-    pub fn room(&self, turn: u32) -> Result<Option<Room>> {
+    /// When the window is gone, or when there are not so many places at all.
+    pub fn room(&self, turn: u32, spare: u8) -> Result<Option<Room>> {
+        if spare >= self.0.count {
+            return Err(Error::from(ErrorKind::InvalidInput));
+        }
         let mut state = self.0.state();
         loop {
             if state.gone {
@@ -96,7 +105,8 @@ impl Reader {
             if state.turn > turn {
                 return Ok(None);
             }
-            if let Some(place) = state.free.take_any() {
+            let enough = state.free.count() > spare;
+            if let Some(place) = enough.then(|| state.free.take_any()).flatten() {
                 return Ok(Some(Room {
                     common: Arc::clone(&self.0),
                     place,

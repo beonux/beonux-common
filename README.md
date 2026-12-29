@@ -48,7 +48,7 @@ The locked process has no way to the screen or the speakers. It writes finished 
 ```rust
 use beonux_common::handover::{Event, Handover, hand};
 
-let Handover { mut window, files } = Handover::new(4, largest_picture)?;
+let Handover { mut window, files } = Handover::new(8, largest_picture.next_multiple_of(64))?;
 hand(&mut command, files.into()); // the locked process takes them with `received`
 let mut child = command.spawn()?;
 drop(command);
@@ -57,9 +57,12 @@ while let Event::Piece(picture, due) = window.hear()? {
 }
 ```
 
+One hand-over carries the pictures and the sound of a film. The window holds a picture until the sound has come to it, so the locked process leaves spare places when it asks for a picture: `reader.room(turn, 2)`, and `reader.room(turn, 0)` for sound. Without a spare, both could wait for ever.
+
 | The locked process may | It may not |
 | :--- | :--- |
 | Fill a place that is free | Use a place that the window still holds |
+| Send up to 256 records in a row that the window has no use for | Go on with them for ever |
 | Send a picture or a sound that fits into its place | Send numbers that make no picture or sound |
 | Change a picture while it is drawn, which gives a wrong picture | Change the size of the memory |
 | Stop, or send rubbish, which ends the film | Stop the window, or make it wait |
