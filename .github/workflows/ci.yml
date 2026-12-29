@@ -29,3 +29,8 @@ jobs:
         with:
           persist-credentials: false
       - run: make check
+      - name: Test with the oldest Rust that Cargo.toml promises
+        run: |
+          oldest=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)
+          rustup toolchain install "$oldest" --profile minimal
+          cargo "+$oldest" test --locked --workspace --target-dir "$RUNNER_TEMP/oldest"
