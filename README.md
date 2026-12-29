@@ -4,7 +4,7 @@
 
 The code that the Beonux apps share, in Rust. It runs on other Linux desktops too.
 
-**In preparation.** Two parts are ready to be tried: the lock and the hand-over.
+**In preparation.** Three parts are ready to be tried: the lock, the hand-over and the fields.
 
 ## The lock
 
@@ -96,9 +96,29 @@ Limits: only the graphics driver knows where the card has packed something, so i
 
 A film of 3840 x 2160 at 60 pictures per second took 1.0 ms of processor time per picture in the locked process and 1.9 ms in the window, on the same Ryzen AI 9 HX 370.
 
+## Fields
+
+Some things are neither pictures nor sound: the title of a film, or the list of its sounds. `fields` puts numbers and texts one after another into bytes for the hand-over, or for a file of the app, and takes them apart again.
+
+```rust
+use beonux_common::fields::{Reader, Writer};
+
+let mut writer = Writer::default();
+writer.add_number(2);
+writer.add_text("Commentary", 200); // at most 200 bytes, up to a whole letter
+let bytes = writer.bytes();
+
+let mut reader = Reader::new(&bytes);
+assert_eq!(reader.number(), Some(2));
+assert_eq!(reader.text(200), Some("Commentary"));
+assert!(reader.is_over());
+```
+
+The bytes may come from a stranger. The reader gives a number or a text that lies inside them, or nothing. What a number means, and whether it can be, is up to the app.
+
 ## Checks
 
-`make check` runs the lint and the tests. `core/tests/lock.rs` tries every row of its table twice: free, where it must work, and locked in. `core/tests/handover.rs` hands 300 pieces and a jump from a locked process to a window, and sends rubbish. `core/tests/card.rs` does the same with buffers from `/dev/udmabuf`, and says so when your computer does not let you use that. With the kernel module `vgem` it also tries a graphics card that never finishes a picture: the window waits as long as it allows, 20 ms in the test, and goes on with the next one. `make fuzz` sends random bytes to the words and the rules of the hand-over. `cargo bench` measures the hand-over and the lock. `make coverage` names each line that no test reaches, in the locked process too.
+`make check` runs the lint and the tests. `core/tests/lock.rs` tries every row of its table twice: free, where it must work, and locked in. `core/tests/handover.rs` hands 300 pieces and a jump from a locked process to a window, and sends rubbish. `core/tests/card.rs` does the same with buffers from `/dev/udmabuf`, and says so when your computer does not let you use that. With the kernel module `vgem` it also tries a graphics card that never finishes a picture: the window waits as long as it allows, 20 ms in the test, and goes on with the next one. `make fuzz` sends random bytes to the words and the rules of the hand-over, and to the reader of the fields. `cargo bench` measures the hand-over and the lock. `make coverage` names each line that no test reaches, in the locked process too.
 
 `make lean` checks [proofs](proofs/CommonProofs/Handover/) about a model of the hand-over, written by hand from the code:
 
@@ -109,6 +129,12 @@ A film of 3840 x 2160 at 60 pictures per second took 1.0 ms of processor time pe
 - With spare places, sound always finds one, even while the window holds every picture.
 - The parts of a picture never overlap and always lie inside the piece.
 
+[One](proofs/CommonProofs/Fields/Reader.lean) is about a model of the fields:
+
+- What is read lies inside the bytes, and is no longer than the app allows.
+- What was written comes back, whatever follows it.
+- A text that is too long is cut at its last whole letter that fits.
+
 And [one](proofs/CommonProofs/Lock/Filter.lean) about a model of the filter for system calls, for any table of refused calls and any number a program can pass:
 
 - Every call gets the answer that is written down for it, and there always is one.
@@ -116,7 +142,10 @@ And [one](proofs/CommonProofs/Lock/Filter.lean) about a model of the filter for 
 
 The rules for files (Landlock) are kept by Linux and are tested, not proved.
 
-`make anneal` checks the compiled Rust of the decision that gives a place to the window, for each of its 32 cases: [Anneal](proofs/anneal/) shows that the window takes a piece only when it fits, when the locked process had the place, and when its turn is not over and its time does not go back.
+`make anneal` checks the compiled Rust of two decisions with [Anneal](proofs/anneal/):
+
+- For each of the 32 cases, the window takes a piece only when it fits, when the locked process had the place, and when its turn is not over and its time does not go back.
+- For all lengths, a text is read only when it lies inside the bytes and is no longer than the app allows.
 
 ## The beonux-common ecosystem
 

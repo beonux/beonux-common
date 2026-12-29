@@ -29,3 +29,7 @@ harness = false
 [[bench]]
 name = "lock"
 harness = false
+
+[[bench]]
+name = "fields"
+harness = false

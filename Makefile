@@ -10,9 +10,9 @@ check:
 
 test: check
 
-# Random bytes for the words and the rules of the hand-over. Needs cargo-fuzz and nightly Rust.
+# Random bytes for the words and the rules of the hand-over, and for lists of fields. Needs cargo-fuzz and nightly Rust.
 fuzz:
-	@for target in words desk; do \
+	@for target in words desk fields; do \
 		cargo +nightly fuzz run $$target -- -max_total_time=20 -max_len=4000 || exit 1; \
 	done
 
@@ -27,4 +27,6 @@ lean:
 
 # What is proved about the compiled Rust, checked by Anneal.
 anneal:
-	@cargo anneal verify --request proofs/anneal/taken.json
+	@for request in taken holds; do \
+		cargo anneal verify --request proofs/anneal/$$request.json || exit 1; \
+	done
