@@ -43,7 +43,7 @@ Limits: a thread of the process may still use all the memory and the processor, 
 
 ## The hand-over
 
-The locked process has no way to the screen or the speakers. It writes finished pictures and sound into a memory that it shares with the window, and the window shows and plays them.
+The locked process has no way to the screen or the speakers. It writes finished pictures, sound and other bytes, such as the words under a film, into a memory that it shares with the window, and the window shows and plays them.
 
 ```rust
 use beonux_common::handover::{Event, Handover, hand};
@@ -67,7 +67,7 @@ One hand-over carries the pictures and the sound of a film. The window holds a p
 | Change a picture while it is drawn, which gives a wrong picture | Change the size of the memory |
 | Stop, or send rubbish, which ends the film | Stop the window, or make it wait |
 
-The window never reads a number from the shared memory. In the locked process one thread must always listen to the orders of the window, as they bring the places back.
+Every piece, bytes too, needs a place that the window has given back, so the window sets the pace. The window never reads a number from the shared memory. In the locked process one thread must always listen to the orders of the window, as they bring the places back.
 
 In a virtual machine on an Apple computer, 29 December 2026, locking a process took 0.17 ms, and a short read then took 196 ns instead of 178 ns.
 

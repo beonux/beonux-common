@@ -4,7 +4,7 @@
 #![no_main]
 
 use beonux_common::handover::desk::{Desk, News};
-use beonux_common::handover::words::{Piece, Samples, Sound, WORD, Word};
+use beonux_common::handover::words::{Bytes, Piece, Samples, Sound, WORD, Word};
 use libfuzzer_sys::fuzz_target;
 
 const COUNT: u8 = 5;
@@ -15,8 +15,16 @@ const SIZE: usize = 400;
 struct Window {
     desk: Desk,
     held: Vec<u8>,
-    last: [u64; 2],
+    last: [u64; 3],
     turn: u32,
+}
+
+fn kind(piece: &Piece) -> usize {
+    match piece {
+        Piece::Picture(_) => 0,
+        Piece::Sound(_) => 1,
+        Piece::Bytes(_) => 2,
+    }
 }
 
 impl Window {
@@ -24,7 +32,7 @@ impl Window {
     fn hear(&mut self, record: &[u8; WORD]) -> bool {
         match self.desk.hear(record) {
             Ok(News::Piece { place, time, piece }) => {
-                let last = &mut self.last[usize::from(matches!(piece, Piece::Sound(_)))];
+                let last = &mut self.last[kind(&piece)];
                 assert!(time >= *last && piece.bytes().is_some_and(|bytes| bytes <= SIZE));
                 *last = time;
                 self.hold(place);
@@ -61,7 +69,7 @@ impl Window {
         }
         if what & 4 != 0 {
             self.turn = self.desk.new_turn();
-            self.last = [0; 2];
+            self.last = [0; 3];
         }
     }
 }
@@ -77,7 +85,14 @@ fn right(bytes: &[u8; WORD], turn: u32) -> [u8; WORD] {
     let word = Word::Piece {
         place: bytes[1] % COUNT,
         time: u64::from(bytes[2]),
-        piece: Piece::Sound(sound),
+        piece: if bytes[4] & 1 == 0 {
+            Piece::Sound(sound)
+        } else {
+            Piece::Bytes(Bytes {
+                about: bytes[5],
+                length: sound.frames,
+            })
+        },
     };
     word.write(turn.saturating_sub(u32::from(bytes[3] & 1)))
 }
@@ -87,7 +102,7 @@ fuzz_target!(|bytes: &[u8]| {
     let mut window = Window {
         desk,
         held: Vec::new(),
-        last: [0; 2],
+        last: [0; 3],
         turn: 0,
     };
     for step in bytes.chunks_exact(WORD + 1) {

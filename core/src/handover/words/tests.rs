@@ -17,6 +17,7 @@ const PAGE: Picture = Picture {
     row: 12,
     colours: [1, 13, 2, 1],
 };
+const TITLE: Bytes = Bytes { about: 7, length: 11 };
 const SONG: Sound = Sound {
     samples: Samples::F32,
     channels: 2,
@@ -52,6 +53,7 @@ fn a_word_that_is_written_is_read_again() {
         piece(Piece::Picture(PAGE)),
         piece(Piece::Sound(SONG)),
         piece(Piece::Sound(small)),
+        piece(Piece::Bytes(TITLE)),
         Word::End,
         Word::Note {
             about: 255,
@@ -75,12 +77,14 @@ fn a_byte_that_means_nothing_must_be_zero() {
     // For each word the bytes that it does not use.
     let picture = piece(Piece::Picture(FILM)).write(1);
     let sound = piece(Piece::Sound(SONG)).write(1);
+    let bytes = piece(Piece::Bytes(TITLE)).write(1);
     let note = Word::Note { about: 1, value: 1 }.write(1);
     let end = Word::End.write(1);
     let mut tried = 0;
     for (word, free) in [
         (picture, vec![3]),
         (sound, (24..32).collect()),
+        (bytes, [2].into_iter().chain(20..32).collect()),
         (note, [2, 3].into_iter().chain(16..32).collect()),
         (end, (1..4).chain(8..32).collect()),
     ] {
@@ -91,7 +95,7 @@ fn a_byte_that_means_nothing_must_be_zero() {
             tried += 1;
         }
     }
-    assert_eq!(tried, 1 + 8 + 18 + 27);
+    assert_eq!(tried, 1 + 8 + 13 + 18 + 27);
     for (order, free) in [
         (Order::Free(1), 2..16),
         (Order::Turn(1), 12..16),
@@ -107,7 +111,7 @@ fn a_byte_that_means_nothing_must_be_zero() {
 
 #[test]
 fn unknown_kinds_and_forms_are_refused() {
-    for kind in [0].into_iter().chain(5..=255) {
+    for kind in [0].into_iter().chain(6..=255) {
         let mut word = Word::End.write(0);
         word[0] = kind;
         assert_eq!(Word::read(&word), Err(Wrong::Word));
@@ -172,6 +176,16 @@ fn a_sound_that_cannot_be_is_refused() {
     wrong(|sound| sound.rate = 384_001);
     wrong(|sound| sound.frames = 0);
     wrong(|sound| sound.frames = u32::MAX);
+}
+
+#[test]
+fn bytes_are_at_least_one_and_not_too_many() {
+    let length = |length| Piece::Bytes(Bytes { about: 0, length });
+    for wrong in [0, LONGEST + 1, u32::MAX] {
+        assert_eq!(Word::read(&piece(length(wrong)).write(0)), Err(Wrong::Shape));
+    }
+    assert_eq!(length(1).bytes(), Some(1));
+    assert_eq!(length(LONGEST).bytes(), Some(1 << 24));
 }
 
 #[test]

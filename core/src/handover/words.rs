@@ -12,6 +12,8 @@ pub const WORD: usize = 32;
 pub const ORDER: usize = 16;
 /// The largest width and height of a picture.
 pub const LARGEST: u32 = 16_384;
+/// The most bytes in one piece of them.
+pub const LONGEST: u32 = 1 << 24;
 
 /// Why the window stops listening.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -144,6 +146,17 @@ pub struct Sound {
     pub frames: u32,
 }
 
+/// Bytes that are neither: the words under a film, a title, the sizes of many pages.
+///
+/// They may be anything, so the app reads them as it would read a file of a stranger.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Bytes {
+    /// What they are about. The app knows the numbers.
+    pub about: u8,
+    /// How many there are.
+    pub length: u32,
+}
+
 /// What is in a place.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Piece {
@@ -151,6 +164,8 @@ pub enum Piece {
     Picture(Picture),
     /// A piece of sound.
     Sound(Sound),
+    /// Other bytes.
+    Bytes(Bytes),
 }
 
 impl Piece {
@@ -169,6 +184,16 @@ impl Piece {
                 let bytes = if sound.samples == Samples::S16 { 2 } else { 4 };
                 fits.then(|| sound.frames as usize * usize::from(sound.channels) * bytes)
             }
+            Self::Bytes(bytes) => (1..=LONGEST).contains(&bytes.length).then_some(bytes.length as usize),
+        }
+    }
+
+    /// Each kind has its own order of time.
+    pub(crate) const fn kind(&self) -> usize {
+        match self {
+            Self::Picture(_) => 0,
+            Self::Sound(_) => 1,
+            Self::Bytes(_) => 2,
         }
     }
 }
@@ -224,7 +249,7 @@ impl Word {
     /// When no word looks like this, or when its picture or sound cannot be.
     pub fn read(bytes: &[u8; WORD]) -> Result<(Self, u32), Wrong> {
         let word = match bytes[0] {
-            1 | 2 => Self::Piece {
+            1 | 2 | 5 => Self::Piece {
                 place: bytes[1],
                 time: long(bytes, 8),
                 piece: read_piece(bytes)?,
@@ -259,6 +284,7 @@ fn write_piece(piece: &Piece, out: &mut [u8; WORD]) {
             [sound.frames, sound.rate, 0],
             [0; 4],
         ),
+        Piece::Bytes(bytes) => (5, 0, bytes.about, [bytes.length, 0, 0], [0; 4]),
     };
     (out[0], out[2], out[3]) = (kind, form, channels);
     for (at, number) in (16..).step_by(4).zip(numbers) {
@@ -269,7 +295,12 @@ fn write_piece(piece: &Piece, out: &mut [u8; WORD]) {
 
 fn read_piece(bytes: &[u8; WORD]) -> Result<Piece, Wrong> {
     let numbers = [short(bytes, 16), short(bytes, 20), short(bytes, 24)];
-    let piece = if bytes[0] == 1 {
+    let piece = if bytes[0] == 5 {
+        Piece::Bytes(Bytes {
+            about: bytes[3],
+            length: numbers[0],
+        })
+    } else if bytes[0] == 1 {
         let colours = [bytes[28], bytes[29], bytes[30], bytes[31]];
         if !known(colours) {
             return Err(Wrong::Shape);

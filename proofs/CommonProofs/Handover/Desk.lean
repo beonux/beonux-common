@@ -11,6 +11,11 @@ namespace Handover
 /-- `desk::PATIENCE` -/
 def patience : Nat := 256
 
+/-- `Piece::kind` -/
+inductive Kind where
+  | picture | sound | bytes
+deriving DecidableEq
+
 /-- `desk::Desk`, without the fault that it remembers. -/
 structure Desk where
   /-- The places that the locked process may fill. -/
@@ -20,14 +25,14 @@ structure Desk where
   count : Nat
   size : Nat
   turn : Nat
-  /-- When the last picture (`false`) and the last sound (`true`) were due. -/
-  last : Bool → Nat
+  /-- When the last piece of each kind was due. -/
+  last : Kind → Nat
   ended : Bool
   idle : Nat
 
 /-- What a record says, after its bytes were read. -/
 inductive Word where
-  | piece (place time : Nat) (sound : Bool) (bytes : Nat)
+  | piece (place time : Nat) (kind : Kind) (bytes : Nat)
   | end
   | note
 
@@ -43,13 +48,13 @@ def Desk.new (count size : Nat) : Desk :=
 /-- `Desk::hear` for a desk that is not broken. Nothing when a rule is broken.
 A piece of an older turn goes straight back, as `Window::hear` does. -/
 def Desk.hear (d : Desk) (turn : Nat) : Word → Option Desk
-  | .piece place time sound bytes =>
+  | .piece place time kind bytes =>
     if turn > d.turn then none
     else if turn = d.turn then
-      if bytes > d.size ∨ d.ended = true ∨ time < d.last sound ∨ d.out place = false then none
+      if bytes > d.size ∨ d.ended = true ∨ time < d.last kind ∨ d.out place = false then none
       else some { d with
         out := put d.out place false, held := put d.held place true, idle := 0,
-        last := fun k => if k = sound then time else d.last k }
+        last := fun k => if k = kind then time else d.last k }
     else if d.idle + 1 > patience ∨ bytes > d.size ∨ d.out place = false then none
     else some { d with idle := d.idle + 1 }
   | .end =>
@@ -91,7 +96,7 @@ theorem sound_newTurn {d : Desk} (h : d.Sound) : d.newTurn.Sound := h
 theorem sound_hear {d d' : Desk} (h : d.Sound) {turn : Nat} {w : Word}
     (heard : d.hear turn w = some d') : d'.Sound := by
   cases w with
-  | piece place time sound bytes =>
+  | piece place time kind bytes =>
     simp only [Desk.hear] at heard
     split at heard
     · cases heard
@@ -115,10 +120,10 @@ theorem sound_hear {d d' : Desk} (h : d.Sound) {turn : Nat} {w : Word}
 
 /-- A piece that is accepted lies inside the memory, in a place that the window did not have,
 and is due no earlier than the last of its kind. -/
-theorem piece_is_right {d d' : Desk} (h : d.Sound) {place time bytes : Nat} {sound : Bool}
-    (heard : d.hear d.turn (.piece place time sound bytes) = some d') :
+theorem piece_is_right {d d' : Desk} (h : d.Sound) {place time bytes : Nat} {kind : Kind}
+    (heard : d.hear d.turn (.piece place time kind bytes) = some d') :
     place * d.size + bytes ≤ d.count * d.size ∧ d.held place = false ∧ d'.held place = true
-      ∧ d.last sound ≤ time ∧ d'.last sound = time ∧ d'.last (!sound) = d.last (!sound) := by
+      ∧ d.last kind ≤ time ∧ d'.last kind = time ∧ ∀ other, other ≠ kind → d'.last other = d.last other := by
   simp only [Desk.hear, gt_iff_lt, Nat.lt_irrefl, ite_false, ite_true] at heard
   split at heard
   · cases heard
@@ -130,7 +135,7 @@ theorem piece_is_right {d d' : Desk} (h : d.Sound) {place time bytes : Nat} {sou
       apply Nat.lt_of_not_le; intro far
       have := ((h place).2 far).1; simp_all
     have mine := (h place).1 near
-    refine ⟨?_, by simp_all, by simp [put], later, by simp, by simp⟩
+    refine ⟨?_, by simp_all, by simp [put], later, by simp, fun other no => by simp [no]⟩
     calc place * d.size + bytes ≤ place * d.size + d.size := by omega
       _ = (place + 1) * d.size := by rw [Nat.succ_mul]
       _ ≤ d.count * d.size := Nat.mul_le_mul_right _ near
@@ -149,7 +154,7 @@ theorem idle_grows {d d' : Desk} {t : Nat} {w : Word} (h : d.hear t w = some d')
     (no : ofUse d.turn (t, w) = false) :
     d'.idle = d.idle + 1 ∧ d.idle + 1 ≤ patience ∧ d'.turn = d.turn := by
   cases w with
-  | piece place time sound bytes =>
+  | piece place time kind bytes =>
     have other : t ≠ d.turn := by simpa [ofUse] using no
     simp only [Desk.hear, ite_eq_right other] at h
     split at h

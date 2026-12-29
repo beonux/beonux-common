@@ -67,7 +67,7 @@ pub enum News {
         /// The place in the memory.
         place: u8,
         /// When it is due, in thousand millionths of a second. It never runs backwards
-        /// among the pictures of a turn, nor among its sound.
+        /// among the pictures of a turn, nor among its sound or its bytes.
         time: u64,
         /// What it is.
         piece: Piece,
@@ -96,9 +96,9 @@ pub struct Desk {
     /// How many bytes a place has.
     size: usize,
     turn: u32,
-    /// When the last picture and the last sound were due. Two threads send them, so each
-    /// has its own order.
-    last: [u64; 2],
+    /// When the last picture, the last sound and the last bytes were due. Several threads
+    /// send them, so each has its own order.
+    last: [u64; 3],
     ended: bool,
     idle: u32,
     broken: Option<Wrong>,
@@ -113,7 +113,7 @@ impl Desk {
             count,
             size,
             turn: 0,
-            last: [0; 2],
+            last: [0; 3],
             ended: false,
             idle: 0,
             broken: None,
@@ -166,7 +166,7 @@ impl Desk {
     fn piece(&mut self, place: u8, time: Option<u64>, piece: Piece) -> Result<(), Wrong> {
         let fits = piece.bytes().is_some_and(|bytes| bytes <= self.size);
         let there = self.out.has(place);
-        let last = &mut self.last[usize::from(matches!(piece, Piece::Sound(_)))];
+        let last = &mut self.last[piece.kind()];
         let next = time.unwrap_or(*last);
         if taken(fits, there, time.is_some(), self.ended, next >= *last) {
             *last = next;
@@ -189,16 +189,17 @@ impl Desk {
     /// patience with old records may begin again.
     pub fn new_turn(&mut self) -> u32 {
         self.turn = self.turn.saturating_add(1);
-        (self.last, self.ended, self.idle) = ([0; 2], false, 0);
+        (self.last, self.ended, self.idle) = ([0; 3], false, 0);
         self.turn
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::super::words::{Picture, Points, Samples, Sound};
+    use super::super::words::{Bytes, Picture, Points, Samples, Sound};
     use super::*;
 
+    const TITLE: Piece = Piece::Bytes(Bytes { about: 1, length: 9 });
     /// 400 bytes of sound.
     const PIECE: Piece = Piece::Sound(Sound {
         samples: Samples::S16,
@@ -344,23 +345,19 @@ mod tests {
     }
 
     #[test]
-    fn pictures_and_sound_each_have_their_own_time() {
-        let picture = |time| {
-            Word::Piece {
-                place: 0,
-                time,
-                piece: PICTURE,
-            }
-            .write(0)
-        };
+    fn pictures_sound_and_bytes_each_have_their_own_time() {
+        let other = |piece, time| Word::Piece { place: 0, time, piece }.write(0);
+        let (picture, title) = (|time| other(PICTURE, time), |time| other(TITLE, time));
         for (record, right) in [
             (picture(10), true),
             (picture(9), false),
             (piece(0, 20, 0), true),
             (piece(0, 19, 0), false),
+            (title(5), true),
+            (title(4), false),
         ] {
             let mut desk = Desk::new(1, 400);
-            for before in [piece(0, 20, 0), picture(10)] {
+            for before in [piece(0, 20, 0), picture(10), title(5)] {
                 assert!(desk.hear(&before).is_ok() && desk.give_back(0));
             }
             assert_eq!(desk.hear(&record).err(), (!right).then_some(Wrong::Time));
@@ -380,16 +377,16 @@ mod tests {
         };
         let (mut heard, mut refused) = (0, 0);
         for _ in 0..50_000 {
-            let (mut desk, mut held, mut last) = (Desk::new(4, 400), Vec::new(), [0; 2]);
+            let (mut desk, mut held, mut last) = (Desk::new(4, 400), Vec::new(), [0; 3]);
             let mut turn = 0;
             for _ in 0..20 {
                 let place = (0..4).find(|place| !held.contains(place)).unwrap_or(0);
                 let strange = chance(12);
                 let place = if strange == 0 { chance(6) as u8 } else { place };
                 let named = if strange == 1 { chance(4) as u32 } else { turn };
-                let kind = chance(2) as usize;
+                let kind = chance(3) as usize;
                 let time = last[kind] + chance(3);
-                let piece = [PICTURE, PIECE][kind];
+                let piece = [PICTURE, PIECE, TITLE][kind];
                 let mut bytes = Word::Piece { place, time, piece }.write(named);
                 if strange == 2 {
                     bytes[chance(32) as usize] = chance(256) as u8;
@@ -403,7 +400,7 @@ mod tests {
                 }
                 match desk.hear(&bytes) {
                     Ok(News::Piece { place, time, piece }) => {
-                        let kind = usize::from(matches!(piece, Piece::Sound(_)));
+                        let kind = piece.kind();
                         assert!(!held.contains(&place) && place < 4 && time >= last[kind]);
                         assert!(piece.bytes().unwrap() <= 400);
                         (last[kind], heard) = (time, heard + 1);
@@ -421,7 +418,7 @@ mod tests {
                     assert!(desk.give_back(held.swap_remove(chance(held.len() as u64) as usize)));
                 }
                 if chance(9) == 0 {
-                    (turn, last) = (desk.new_turn(), [0; 2]);
+                    (turn, last) = (desk.new_turn(), [0; 3]);
                 }
             }
         }
