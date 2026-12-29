@@ -9,6 +9,7 @@
 #[cfg(target_os = "linux")]
 mod support {
     pub mod buffer;
+    pub mod stuck;
 }
 
 #[cfg(target_os = "linux")]
@@ -28,7 +29,7 @@ mod linux {
     use std::process::Command;
     use std::sync::mpsc::{Receiver, Sender, channel};
     use std::thread;
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
 
     use beonux_common::handover::card::Card;
     use beonux_common::handover::words::{Buffer, Order, WORD, Word, Wrong};
@@ -36,6 +37,7 @@ mod linux {
     use beonux_common::lock::{Rules, lock};
 
     use super::support::buffer::{Made, ends, make, picture};
+    use super::support::stuck::stuck;
 
     const BUFFERS: u8 = 4;
     const PICTURES: u8 = 60;
@@ -64,6 +66,32 @@ mod linux {
             attempt();
             println!("ok    {name}");
         }
+        if unfinished() {
+            println!("ok    a card that never ends costs one picture and not the window");
+        } else {
+            println!("not tried: a card that never ends, as this needs `modprobe vgem`");
+        }
+    }
+
+    /// The card never ends the first picture. False when there is no such card here.
+    fn unfinished() -> bool {
+        let (card, bytes) = picture(64, 64);
+        let Some(first) = stuck(64, 64) else {
+            return false;
+        };
+        let (mut both, second) = (both(2), make(bytes).unwrap());
+        let shown = both.cards.show(0, &card, first.buffer.as_fd(), (), 0);
+        assert_eq!(shown.unwrap(), Shown::Sent);
+        assert_eq!(show(&mut both.cards, 0, &card, &second, 1), Shown::Sent);
+        let (held, limit) = (heard(&mut both.window).0, Duration::from_millis(20));
+        let start = Instant::now();
+        assert!(!held.is_ready(limit), "nobody has finished it");
+        assert!((limit..limit * 20).contains(&start.elapsed()));
+        let (next, time) = heard(&mut both.window);
+        assert!(next.is_ready(Duration::ZERO) && time == 1);
+        first.finish();
+        assert!(held.is_ready(Duration::ZERO));
+        true
     }
 
     /// Both sides in one process.

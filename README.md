@@ -98,7 +98,7 @@ A film of 3840 x 2160 at 60 pictures per second took 1.0 ms of processor time pe
 
 ## Checks
 
-`make check` runs the lint and the tests. `core/tests/lock.rs` tries every row of its table twice: free, where it must work, and locked in. `core/tests/handover.rs` hands 300 pieces and a jump from a locked process to a window, and sends rubbish. `core/tests/card.rs` does the same with buffers from `/dev/udmabuf`, and says so when your computer does not let you use that. `make fuzz` sends random bytes to the words and the rules of the hand-over. `cargo bench` measures the hand-over and the lock. `make coverage` names each line that no test reaches, in the locked process too.
+`make check` runs the lint and the tests. `core/tests/lock.rs` tries every row of its table twice: free, where it must work, and locked in. `core/tests/handover.rs` hands 300 pieces and a jump from a locked process to a window, and sends rubbish. `core/tests/card.rs` does the same with buffers from `/dev/udmabuf`, and says so when your computer does not let you use that. With the kernel module `vgem` it also tries a graphics card that never finishes a picture: the window waits as long as it allows, 20 ms in the test, and goes on with the next one. `make fuzz` sends random bytes to the words and the rules of the hand-over. `cargo bench` measures the hand-over and the lock. `make coverage` names each line that no test reaches, in the locked process too.
 
 `make lean` checks [proofs](proofs/CommonProofs/Handover/) about a model of the hand-over, written by hand from the code:
 

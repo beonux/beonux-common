@@ -31,6 +31,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: A graphics card that exists only inside Linux, for one test
+        run: |
+          sudo modprobe vgem ||
+            { sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)" && sudo modprobe vgem; } ||
+            echo "::warning::no vgem here, so one test is left out"
       - run: make check
       - name: Every line is reached by a test
         run: |
