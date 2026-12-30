@@ -6,6 +6,7 @@
 //! and [`menu`] the menu of an app.
 
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 pub mod button;
 pub mod colours;

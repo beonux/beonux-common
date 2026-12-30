@@ -51,6 +51,10 @@ structure Machine where
   arch : Nat
   secondSet : Option Nat
   clone : Nat
+  socketpair : Nat
+  tgkill : Nat
+  ofItself : List Nat
+  fcntl : Nat
   ioctl : Nat
   refused : List Nat
 
@@ -60,8 +64,10 @@ def refuse : Nat := 0x00050001
 def absent : Nat := 0x00050026
 def clone3 : Nat := 435
 def thread : Nat := 0x00010000
-def pushes : Nat := 0x5412
-def pastes : Nat := 0x541c
+def newer : Nat := 463
+def letters : Nat := 2
+def orders : List Nat := [0x5412, 0x541c, 0x8901, 0x8902, 0x40086602, 0x401c5820]
+def signals : List Nat := [8, 10, 15]
 
 def twice (first : Option Nat) (rest : List Step) : List Step :=
   match first with
@@ -72,30 +78,53 @@ def table : List Nat → List Step → List Step
   | [], rest => rest
   | number :: more, rest => ⟨.equal 0 1, number⟩ :: ⟨.answer, refuse⟩ :: table more rest
 
-def last (m : Machine) : List Step :=
-  [⟨.equal 0 1, clone3⟩, ⟨.answer, absent⟩,
-   ⟨.equal 0 4, m.clone⟩, ⟨.load, 16⟩, ⟨.hasBit 0 1, thread⟩, ⟨.answer, allow⟩, ⟨.answer, refuse⟩,
-   ⟨.equal 0 4, m.ioctl⟩, ⟨.load, 24⟩, ⟨.equal 1 0, pushes⟩, ⟨.equal 0 1, pastes⟩, ⟨.answer, refuse⟩,
-   ⟨.answer, allow⟩]
+/-- `only_with` -/
+def onlyWith (call right : Nat) (rest : List Step) : List Step :=
+  ⟨.equal 0 4, call⟩ :: ⟨.load, 16⟩ :: ⟨.equal 0 1, right⟩ :: ⟨.answer, allow⟩ :: ⟨.answer, refuse⟩ :: rest
+
+def ofItself : List Nat → List Step → List Step
+  | [], rest => rest
+  | number :: more, rest => onlyWith number 0 (ofItself more rest)
+
+/-- `all_but` -/
+def allBut (call : Nat) (orders : List Nat) (rest : List Step) : List Step :=
+  ⟨.equal 0 (2 * orders.length + 2), call⟩ :: ⟨.load, 24⟩ :: table orders (⟨.answer, allow⟩ :: rest)
+
+def onlyThread (clone : Nat) (rest : List Step) : List Step :=
+  ⟨.equal 0 4, clone⟩ :: ⟨.load, 16⟩ :: ⟨.hasBit 0 1, thread⟩ :: ⟨.answer, allow⟩ :: ⟨.answer, refuse⟩ :: rest
+
+def onlyStream (socketpair : Nat) (rest : List Step) : List Step :=
+  ⟨.equal 0 6, socketpair⟩ :: ⟨.load, 24⟩ :: ⟨.hasBit 3 0, letters⟩ :: ⟨.load, 16⟩ :: ⟨.equal 0 1, 1⟩ ::
+    ⟨.answer, allow⟩ :: ⟨.answer, refuse⟩ :: rest
+
+def last (m : Machine) (me : Nat) : List Step :=
+  ⟨.equal 0 1, clone3⟩ :: ⟨.answer, absent⟩ ::
+    onlyThread m.clone (onlyStream m.socketpair (onlyWith m.tgkill me (ofItself m.ofItself
+      (allBut m.fcntl signals (allBut m.ioctl orders [⟨.answer, allow⟩])))))
 
 /-- `program` -/
-def program (m : Machine) : List Step :=
+def program (m : Machine) (me : Nat) : List Step :=
   ⟨.load, 4⟩ :: ⟨.equal 1 0, m.arch⟩ :: ⟨.answer, kill⟩ :: ⟨.load, 0⟩ ::
-    twice m.secondSet (table m.refused (last m))
+    twice m.secondSet (⟨.atLeast 0 1, newer⟩ :: ⟨.answer, absent⟩ :: table m.refused (last m me))
 
 /-- What a call that is in no table gets. -/
-def expectedLast (m : Machine) (c : Call) : Nat :=
+def expectedLast (m : Machine) (me : Nat) (c : Call) : Nat :=
   if c.number = clone3 then absent
   else if c.number = m.clone then (if c.first &&& thread = 0 then refuse else allow)
-  else if c.number = m.ioctl then (if c.second = pushes ∨ c.second = pastes then refuse else allow)
+  else if c.number = m.socketpair then (if c.second &&& letters = 0 ∧ c.first = 1 then allow else refuse)
+  else if c.number = m.tgkill then (if c.first = me then allow else refuse)
+  else if c.number ∈ m.ofItself then (if c.first = 0 then allow else refuse)
+  else if c.number = m.fcntl then (if c.second ∈ signals then refuse else allow)
+  else if c.number = m.ioctl then (if c.second ∈ orders then refuse else allow)
   else allow
 
 /-- The answer a person would write down for a call. -/
-def expected (m : Machine) (c : Call) : Nat :=
+def expected (m : Machine) (me : Nat) (c : Call) : Nat :=
   if c.arch ≠ m.arch then kill
   else if ∃ first, m.secondSet = some first ∧ first ≤ c.number then kill
+  else if newer ≤ c.number then absent
   else if c.number ∈ m.refused then refuse
-  else expectedLast m c
+  else expectedLast m me c
 
 theorem run_table (numbers : List Nat) (rest : List Step) (held : Nat) (c : Call) :
     run (table numbers rest) 0 held c = if held ∈ numbers then some refuse else run rest 0 held c := by
@@ -106,50 +135,130 @@ theorem run_table (numbers : List Nat) (rest : List Step) (held : Nat) (c : Call
     · simp [table, run, same]
     · simp [table, run, same, ih]
 
-theorem run_last (m : Machine) (c : Call) : run (last m) 0 c.number c = some (expectedLast m c) := by
+/-- A jump over a whole table ends right behind it. -/
+theorem skip_table (numbers : List Nat) (rest : List Step) (more held : Nat) (c : Call) :
+    run (table numbers rest) (2 * numbers.length + more) held c = run rest more held c := by
+  induction numbers with
+  | nil => simp [table]
+  | cons number others ih =>
+    have two : 2 * (number :: others).length + more = (2 * others.length + more) + 1 + 1 := by
+      simp only [List.length_cons]; omega
+    rw [two]
+    simpa [table, run] using ih
+
+theorem run_only_with (call right : Nat) (rest : List Step) (c : Call) :
+    run (onlyWith call right rest) 0 c.number c =
+      if c.number = call then some (if c.first = right then allow else refuse) else run rest 0 c.number c := by
+  by_cases a : c.number = call <;> by_cases b : c.first = right <;> simp_all [onlyWith, run, Call.at]
+
+theorem run_of_itself (numbers : List Nat) (rest : List Step) (c : Call) :
+    run (ofItself numbers rest) 0 c.number c =
+      if c.number ∈ numbers then some (if c.first = 0 then allow else refuse) else run rest 0 c.number c := by
+  induction numbers with
+  | nil => simp [ofItself]
+  | cons number more ih =>
+    rw [ofItself, run_only_with, ih]
+    by_cases same : c.number = number <;> simp [same]
+
+theorem run_all_but (call : Nat) (orders : List Nat) (rest : List Step) (c : Call) :
+    run (allBut call orders rest) 0 c.number c =
+      if c.number = call then some (if c.second ∈ orders then refuse else allow) else run rest 0 c.number c := by
+  by_cases a : c.number = call
+  · by_cases b : c.second ∈ orders <;> simp [allBut, run, run_table, Call.at, a, b]
+  · have over := skip_table orders (⟨.answer, allow⟩ :: rest) 1 c.number c
+    simp only [allBut, run, a, ite_false]
+    simpa [run] using over
+
+theorem run_only_thread (clone : Nat) (rest : List Step) (c : Call) :
+    run (onlyThread clone rest) 0 c.number c =
+      if c.number = clone then some (if c.first &&& thread = 0 then refuse else allow)
+      else run rest 0 c.number c := by
+  by_cases a : c.number = clone <;> by_cases b : c.first &&& thread = 0 <;>
+    simp_all [onlyThread, run, Call.at]
+
+theorem run_only_stream (socketpair : Nat) (rest : List Step) (c : Call) :
+    run (onlyStream socketpair rest) 0 c.number c =
+      if c.number = socketpair then some (if c.second &&& letters = 0 ∧ c.first = 1 then allow else refuse)
+      else run rest 0 c.number c := by
+  by_cases a : c.number = socketpair <;> by_cases b : c.second &&& letters = 0 <;>
+    by_cases d : c.first = 1 <;> simp_all [onlyStream, run, Call.at]
+
+theorem run_last (m : Machine) (me : Nat) (c : Call) :
+    run (last m me) 0 c.number c = some (expectedLast m me c) := by
   unfold expectedLast
   by_cases a : c.number = clone3
   · simp [last, run, a]
-  by_cases b : c.number = m.clone
-  · by_cases t : c.first &&& thread = 0 <;> simp_all [last, run, Call.at]
-  by_cases d : c.number = m.ioctl
-  · by_cases p : c.second = pushes
-    · simp_all [last, run, Call.at]
-    by_cases q : c.second = pastes <;> simp_all [last, run, Call.at]
-  simp [last, run, a, b, d]
+  simp only [last, run, a, ite_false]
+  rw [run_only_thread, run_only_stream, run_only_with, run_of_itself, run_all_but, run_all_but]
+  simp only [run]
+  repeat' split
+  all_goals first | rfl | contradiction
 
 /-- Every call gets the answer that is written down for it, and there always is one. -/
-theorem every_call_is_answered (m : Machine) (c : Call) : run (program m) 0 0 c = some (expected m c) := by
-  have rest := run_last m c
+theorem every_call_is_answered (m : Machine) (me : Nat) (c : Call) :
+    run (program m me) 0 0 c = some (expected m me c) := by
+  have rest := run_last m me c
   unfold expected
   by_cases a : c.arch = m.arch
-  · cases s : m.secondSet with
-    | none =>
-      by_cases r : c.number ∈ m.refused <;> simp [program, twice, run, run_table, Call.at, a, s, r, rest]
-    | some first =>
-      by_cases f : first ≤ c.number
-      · simp [program, twice, run, Call.at, a, s, f]
-      · by_cases r : c.number ∈ m.refused <;>
-          simp [program, twice, run, run_table, Call.at, a, s, f, r, rest]
+  · by_cases n : newer ≤ c.number
+    · cases s : m.secondSet with
+      | none => simp [program, twice, run, Call.at, a, s, n]
+      | some first => by_cases f : first ≤ c.number <;> simp [program, twice, run, Call.at, a, s, f, n]
+    · cases s : m.secondSet with
+      | none =>
+        by_cases r : c.number ∈ m.refused <;>
+          simp [program, twice, run, run_table, Call.at, a, s, n, r, rest]
+      | some first =>
+        by_cases f : first ≤ c.number
+        · simp [program, twice, run, Call.at, a, s, f]
+        · by_cases r : c.number ∈ m.refused <;>
+            simp [program, twice, run, run_table, Call.at, a, s, f, n, r, rest]
   · simp [program, run, Call.at, a]
 
 /-- A call of the table never gets through, whatever it is told and on whatever processor. -/
-theorem a_refused_call_never_passes (m : Machine) (c : Call) (h : c.number ∈ m.refused) :
-    run (program m) 0 0 c = some kill ∨ run (program m) 0 0 c = some refuse := by
+theorem a_refused_call_never_passes (m : Machine) (me : Nat) (c : Call) (h : c.number ∈ m.refused) :
+    run (program m me) 0 0 c ≠ some allow := by
   rw [every_call_is_answered]
   unfold expected
-  split
-  · exact Or.inl rfl
-  split
-  · exact Or.inl rfl
-  · exact Or.inr (by simp [h])
+  simp only [h, ite_true]
+  repeat' split
+  all_goals decide
+
+/-- Nor does a call that Linux added after the last one that was looked at. -/
+theorem a_newer_call_never_passes (m : Machine) (me : Nat) (c : Call) (h : newer ≤ c.number) :
+    run (program m me) 0 0 c ≠ some allow := by
+  rw [every_call_is_answered]
+  unfold expected
+  simp only [h, ite_true]
+  repeat' split
+  all_goals decide
 
 /-- `clone` that does not ask for a thread starts nothing. -/
-theorem no_new_process (m : Machine) (c : Call) (h : c.number = m.clone) (t : c.first &&& thread = 0) :
-    run (program m) 0 0 c ≠ some allow := by
+theorem no_new_process (m : Machine) (me : Nat) (c : Call) (h : c.number = m.clone)
+    (t : c.first &&& thread = 0) : run (program m me) 0 0 c ≠ some allow := by
   rw [every_call_is_answered]
   unfold expected expectedLast
-  simp only [h, t, if_true]
+  simp only [h, t, ite_true]
+  repeat' split
+  all_goals decide
+
+/-- No socket is made that sends letters to any address. -/
+theorem no_letters (m : Machine) (me : Nat) (c : Call) (h : c.number = m.socketpair)
+    (other : m.socketpair ≠ m.clone) (t : c.second &&& letters ≠ 0) :
+    run (program m me) 0 0 c ≠ some allow := by
+  rw [every_call_is_answered]
+  unfold expected expectedLast
+  simp only [h, t, other, false_and, ite_false, ite_true]
+  repeat' split
+  all_goals decide
+
+/-- No signal goes to another process. -/
+theorem no_signal_to_another (m : Machine) (me : Nat) (c : Call) (h : c.number = m.tgkill)
+    (clone : m.tgkill ≠ m.clone) (pair : m.tgkill ≠ m.socketpair) (t : c.first ≠ me) :
+    run (program m me) 0 0 c ≠ some allow := by
+  rw [every_call_is_answered]
+  unfold expected expectedLast
+  simp only [h, t, clone, pair, ite_false, ite_true]
   repeat' split
   all_goals decide
 

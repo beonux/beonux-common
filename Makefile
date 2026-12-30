@@ -1,8 +1,10 @@
-.PHONY: check look test fuzz coverage lean anneal
+.PHONY: check look test seeds fuzz coverage lean anneal
 
 # The lock works on Linux only. On a Mac this checks the filter alone.
-check:
+check: seeds
 	@python3 scripts/check_names.py
+	@python3 -I scripts/check_unsafe.py core/src/lock.rs core/src/handover/memory.rs core/src/handover/passing.rs \
+		core/tests/support/buffer.rs core/tests/support/stuck.rs core/tests/handover.rs core/tests/lock.rs
 	@cargo fmt --all --check
 	@cargo fmt --manifest-path fuzz/Cargo.toml -- --check
 	@cargo clippy --locked --all-targets -- -D warnings
@@ -17,10 +19,16 @@ look:
 	@GDK_BACKEND=x11 GSK_RENDERER=cairo GSETTINGS_BACKEND=memory GTK_A11Y=none \
 		GSETTINGS_SCHEMA_DIR=$(CURDIR)/target/schemas xvfb-run -a bash scripts/coverage.sh -p beonux-look
 
+# Every kept input once through its fuzz target, with normal Rust and a C++ compiler.
+seeds:
+	@bash scripts/check_seeds.sh
+
 # Random bytes for the words and the rules of the hand-over, and for lists of fields. Needs cargo-fuzz and nightly Rust.
 fuzz:
 	@for target in words desk fields; do \
-		cargo +nightly fuzz run $$target -- -max_total_time=20 -max_len=4000 || exit 1; \
+		mkdir -p fuzz/found/$$target; \
+		cargo +nightly fuzz run $$target fuzz/found/$$target fuzz/corpus/$$target -- \
+			-max_total_time=20 -max_len=4000 || exit 1; \
 	done
 
 # Needs Linux and the llvm-tools of Rust (rustup component add llvm-tools), or LLVM_BIN.

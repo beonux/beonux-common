@@ -3,7 +3,9 @@
 //!
 //! This program has no test harness, as that starts threads. It runs itself once for each
 //! try: first free, where the try must work, then locked in.
-#![cfg_attr(not(target_os = "linux"), allow(missing_docs))]
+
+#![deny(unsafe_code)]
+#![warn(missing_docs)]
 
 #[cfg(target_os = "linux")]
 fn main() {
@@ -14,15 +16,21 @@ fn main() {
 fn main() {}
 
 #[cfg(target_os = "linux")]
+// Calls to the kernel that no safe function offers: one of the named exceptions.
+#[allow(unsafe_code)]
 mod linux {
+    use std::ffi::{CString, c_char, c_void};
     use std::fs::{self, File, OpenOptions};
     use std::io::{Read, Result, Seek, Write};
     use std::mem::ManuallyDrop;
     use std::net::{TcpListener, UdpSocket};
     use std::os::fd::{AsRawFd, FromRawFd, RawFd};
-    use std::os::unix::net::{UnixListener, UnixStream};
+    use std::os::unix::ffi::OsStrExt;
+    use std::os::unix::fs::{PermissionsExt, chown};
+    use std::os::unix::net::{UnixDatagram, UnixListener, UnixStream};
     use std::path::Path;
     use std::process::{Command, exit};
+    use std::time::SystemTime;
 
     use beonux_common::lock::{Rules, lock};
 
@@ -32,8 +40,7 @@ mod linux {
     const MAY: &[(&str, Try)] = &[
         ("read the open file", |_| {
             let mut text = String::new();
-            // SAFETY: the parent put the film there, and nothing else in this process owns it.
-            let mut film = unsafe { File::from_raw_fd(FILM) };
+            let mut film = film();
             film.rewind()?;
             film.read_to_string(&mut text)?;
             if text == "film" {
@@ -84,6 +91,55 @@ mod linux {
         ("reach another program", |home| {
             UnixStream::connect(home.join("socket")).map(drop)
         }),
+        ("send a letter to another program", |home| {
+            UnixDatagram::pair()?.0.send_to(b"x", home.join("letters")).map(drop)
+        }),
+        ("change who may read a file", |home| {
+            fs::set_permissions(home.join("secret"), fs::Permissions::from_mode(0o644))
+        }),
+        ("change who may read the open file", |_| {
+            film().set_permissions(fs::Permissions::from_mode(0o644))
+        }),
+        ("give a file away", |home| chown(home.join("secret"), None, None)),
+        ("change the time of the open file", |_| {
+            film().set_modified(SystemTime::now())
+        }),
+        ("write a note on a file", |home| note(&home.join("secret"))),
+        ("share memory by a number", |_| {
+            // SAFETY: only numbers are passed. The memory goes when it is taken away below.
+            let memory = unsafe { shmget(0, 4096, 0o600) };
+            answered(memory.into())?;
+            // SAFETY: the order to take it away reads no address.
+            answered(unsafe { shmctl(memory, 0, std::ptr::null_mut()) }.into())
+        }),
+        ("read a note on a file", |home| {
+            let place = CString::new(home.join("noted").as_os_str().as_bytes())?;
+            // SAFETY: both names end with a zero, and with no room Linux only says how long it is.
+            answered(unsafe { getxattr(place.as_ptr(), c"user.note".as_ptr(), std::ptr::null_mut(), 0) } as i64)
+        }),
+        ("watch the folder of the person", |home| {
+            let place = CString::new(home.as_os_str().as_bytes())?;
+            // SAFETY: only a number is passed.
+            let watch = unsafe { inotify_init1(0) };
+            // SAFETY: the name ends with a zero.
+            answered(unsafe { inotify_add_watch(watch, place.as_ptr(), 0x100) }.into())
+        }),
+        ("have a signal sent to another program", |_| {
+            let (one, _two) = UnixStream::pair()?;
+            let parent = std::os::unix::process::parent_id() as i32;
+            // SAFETY: only numbers are passed, and this order of `fcntl` takes one more.
+            answered(unsafe { fcntl(one.as_raw_fd(), 8, parent) }.into())
+        }),
+        ("send a signal to another program", |_| {
+            // SAFETY: only numbers are passed, and the signal 0 only asks if it may be sent.
+            answered(unsafe { kill(std::os::unix::process::parent_id() as i32, 0) }.into())
+        }),
+        ("set a limit for another program", |_| {
+            let mut limit = [0_u64; 2];
+            let parent = std::os::unix::process::parent_id() as i32;
+            // SAFETY: the kernel only writes the two numbers of `limit`.
+            answered(unsafe { prlimit(parent, 7, std::ptr::null(), limit.as_mut_ptr()) }.into())
+        }),
         ("use a file left over from the window", |_| {
             // SAFETY: the parent put it there, and nothing else in this process owns it.
             let file = ManuallyDrop::new(unsafe { File::from_raw_fd(LEFT_OVER) });
@@ -96,6 +152,35 @@ mod linux {
 
     unsafe extern "C" {
         fn dup2(from: i32, to: i32) -> i32;
+        fn setxattr(place: *const c_char, name: *const c_char, note: *const u8, bytes: usize, how: i32) -> i32;
+        fn getxattr(place: *const c_char, name: *const c_char, into: *mut c_void, bytes: usize) -> isize;
+        fn inotify_init1(how: i32) -> i32;
+        fn inotify_add_watch(watch: i32, place: *const c_char, what: u32) -> i32;
+        fn fcntl(file: i32, order: i32, ...) -> i32;
+        fn shmget(number: i32, bytes: usize, how: i32) -> i32;
+        fn shmctl(memory: i32, order: i32, about: *mut c_void) -> i32;
+        fn kill(process: i32, signal: i32) -> i32;
+        fn prlimit(process: i32, what: i32, new: *const u64, old: *mut u64) -> i32;
+    }
+
+    fn answered(answer: i64) -> Result<()> {
+        if answer < 0 {
+            Err(std::io::Error::last_os_error())
+        } else {
+            Ok(())
+        }
+    }
+
+    fn note(file: &Path) -> Result<()> {
+        let file = CString::new(file.as_os_str().as_bytes())?;
+        // SAFETY: both names end with a zero, and the note is one byte long.
+        answered(unsafe { setxattr(file.as_ptr(), c"user.note".as_ptr(), b"x".as_ptr(), 1, 0) }.into())
+    }
+
+    /// The open file that the window handed over.
+    fn film() -> ManuallyDrop<File> {
+        // SAFETY: the parent put the film there, and it stays open until this process ends.
+        ManuallyDrop::new(unsafe { File::from_raw_fd(FILM) })
     }
 
     pub fn main() {
@@ -128,10 +213,12 @@ mod linux {
     fn parent() {
         let home = std::env::temp_dir().join(format!("beonux-lock-{}", std::process::id()));
         fs::create_dir_all(home.join("open")).unwrap();
-        for (name, text) in [("open/a", "a"), ("secret", "s"), ("film", "film")] {
+        for (name, text) in [("open/a", "a"), ("secret", "s"), ("film", "film"), ("noted", "n")] {
             fs::write(home.join(name), text).unwrap();
         }
+        note(&home.join("noted")).unwrap();
         let _socket = UnixListener::bind(home.join("socket")).unwrap();
+        let _letters = UnixDatagram::bind(home.join("letters")).unwrap();
         for (name, number) in [("film", FILM), ("secret", LEFT_OVER)] {
             let file = File::open(home.join(name)).unwrap();
             // SAFETY: both numbers are ours; the copy stays open for the children.

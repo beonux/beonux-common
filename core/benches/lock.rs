@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! What it costs to lock a process in, and what each call costs from then on.
-#![allow(missing_docs)]
+
+#![deny(unsafe_code)]
+#![warn(missing_docs)]
 
 #[cfg(not(target_os = "linux"))]
 fn main() {}
@@ -63,7 +65,7 @@ mod linux {
         }
         let start = Instant::now();
         for _ in 0..1000 {
-            black_box((program(&X86_64), program(&AARCH64)));
+            black_box((program(&X86_64, 1), program(&AARCH64, 1)));
         }
         let lists = start.elapsed().as_nanos() / 1000;
         let [taken, free, held] = runs.map(|mut all| {

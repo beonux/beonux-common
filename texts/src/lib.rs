@@ -7,6 +7,7 @@
 //! after another. `{*}` in the French text is a gap whose content is looked up as well.
 
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 use std::collections::HashMap;
 

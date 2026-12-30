@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Buffers of the graphics card on their way from one process to the other.
+// Calls to the kernel that no safe function offers: one of the named exceptions.
+#![allow(unsafe_code)]
 
 use std::ffi::{c_int, c_long, c_short, c_uint, c_ulong, c_void};
 use std::fs::File;
 use std::io::{Error, ErrorKind, Result, Seek, SeekFrom};
 use std::os::fd::{AsRawFd, BorrowedFd, FromRawFd, OwnedFd};
-use std::os::unix::net::UnixDatagram;
+use std::os::unix::net::UnixStream;
 use std::ptr;
 use std::time::Duration;
 
@@ -81,7 +83,7 @@ fn with_message(start: *mut u8, bytes: usize, attached: &mut Attached, act: impl
 }
 
 /// Send a record and an open file together.
-pub(super) fn send(socket: &UnixDatagram, record: &[u8], file: BorrowedFd<'_>) -> Result<()> {
+pub(super) fn send(socket: &UnixStream, record: &[u8], file: BorrowedFd<'_>) -> Result<()> {
     let mut attached = Attached {
         bytes: ATTACHED,
         level: SOCKET,
@@ -93,7 +95,7 @@ pub(super) fn send(socket: &UnixDatagram, record: &[u8], file: BorrowedFd<'_>) -
         // this call, with its true length, and the kernel only reads them.
         unsafe { sendmsg(socket.as_raw_fd(), message, 0) }
     });
-    // A record comes whole or not at all.
+    // A record is so short that it goes whole or not at all.
     if sent < 0 { Err(Error::last_os_error()) } else { Ok(()) }
 }
 
@@ -102,7 +104,7 @@ pub(super) fn send(socket: &UnixDatagram, record: &[u8], file: BorrowedFd<'_>) -
 /// # Errors
 ///
 /// When nothing is there, or anything else than one record of this length with one file.
-pub(super) fn received<const N: usize>(socket: &UnixDatagram) -> Result<([u8; N], OwnedFd)> {
+pub(super) fn received<const N: usize>(socket: &UnixStream) -> Result<([u8; N], OwnedFd)> {
     let mut record = [0; N];
     let mut attached = Attached {
         bytes: 0,
@@ -167,12 +169,11 @@ mod tests {
     use super::*;
     use std::io::Write;
     use std::os::fd::AsFd;
-    use std::os::unix::net::UnixStream;
     use std::time::Instant;
 
     #[test]
     fn a_record_brings_its_open_file() {
-        let (ours, theirs) = UnixDatagram::pair().unwrap();
+        let (ours, theirs) = UnixStream::pair().unwrap();
         let (mut inside, outside) = UnixStream::pair().unwrap();
         assert_eq!(received::<4>(&ours).unwrap_err().kind(), ErrorKind::WouldBlock);
         send(&theirs, b"four", outside.as_fd()).unwrap();
@@ -187,16 +188,32 @@ mod tests {
 
     #[test]
     fn a_record_without_a_file_or_of_another_length_is_refused() {
-        let (ours, theirs) = UnixDatagram::pair().unwrap();
-        theirs.send(b"four").unwrap();
-        for wrong in [&b"six bytes"[..], b"two", b""] {
-            send(&theirs, wrong, ours.as_fd()).unwrap();
-        }
+        let (ours, mut theirs) = UnixStream::pair().unwrap();
+        theirs.write_all(b"four").unwrap();
         assert_eq!(received::<4>(&ours).unwrap_err().kind(), ErrorKind::InvalidData);
-        // What does not fit into the record is cut off, so this one is right by its length.
+        send(&theirs, b"two", ours.as_fd()).unwrap();
+        assert_eq!(received::<4>(&ours).unwrap_err().kind(), ErrorKind::InvalidData);
+        // Of a longer one the rest comes without a file.
+        send(&theirs, b"six bytes", ours.as_fd()).unwrap();
         assert_eq!(&received::<4>(&ours).unwrap().0, b"six ");
-        for _ in 0..2 {
-            assert_eq!(received::<4>(&ours).unwrap_err().kind(), ErrorKind::InvalidData);
+        assert_eq!(received::<4>(&ours).unwrap_err().kind(), ErrorKind::InvalidData);
+        drop(theirs);
+        assert_eq!(received::<4>(&ours).unwrap_err().kind(), ErrorKind::InvalidData);
+    }
+
+    #[test]
+    fn every_record_comes_with_its_own_file() {
+        let (ours, theirs) = UnixStream::pair().unwrap();
+        let ends: Vec<_> = (0..4).map(|_| UnixStream::pair().unwrap()).collect();
+        for (number, (_, end)) in ends.iter().enumerate() {
+            send(&theirs, &[number as u8; 4], end.as_fd()).unwrap();
+        }
+        for (number, (inside, _)) in ends.iter().enumerate() {
+            let (record, file) = received::<4>(&ours).unwrap();
+            assert_eq!(record, [number as u8; 4]);
+            assert!(!ready(file.as_fd(), Duration::ZERO));
+            (&*inside).write_all(b"x").unwrap();
+            assert!(ready(file.as_fd(), Duration::ZERO), "it is this one");
         }
     }
 

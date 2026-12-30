@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Whatever records come, and whatever the window does between them, no place is with both
 //! sides, no piece is larger than its place, time never goes back, and a refusal stays.
+
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![no_main]
 
 use beonux_common::handover::desk::{Desk, MOST, News};

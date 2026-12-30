@@ -4,6 +4,8 @@
 //! A window opens a film, a song or a PDF, and hands it over as an open file. The process
 //! that reads it calls [`lock`] first. From then on it can use what it already holds, read
 //! the folders that were named, and nothing else. There is no way back.
+// Calls to the kernel that no safe function offers: one of the named exceptions.
+#![allow(unsafe_code)]
 
 use std::ffi::{c_int, c_long, c_ulong};
 use std::fs::{File, OpenOptions};
@@ -175,7 +177,7 @@ fn allow(set: &File, path: &Path, wanted: u64) -> Result<()> {
 
 fn close_calls() -> Result<()> {
     let (machine, seccomp) = HERE;
-    let steps = filter::program(machine);
+    let steps = filter::program(machine, std::process::id());
     let program = Program {
         length: steps.len() as u16,
         steps: steps.as_ptr(),
@@ -233,12 +235,17 @@ mod tests {
             })
         };
         let (machine, seccomp) = HERE;
-        for &(name, number) in machine.refused {
+        for &(name, number) in machine.refused.iter().chain(machine.of_itself) {
             assert_eq!(known(name), Some(number), "{name}");
         }
         assert_eq!(known("clone"), Some(machine.clone));
         assert_eq!(known("clone3"), Some(filter::CLONE3));
+        assert_eq!(known("socketpair"), Some(machine.socketpair));
+        assert_eq!(known("tgkill"), Some(machine.tgkill));
+        assert_eq!(known("fcntl").or_else(|| known("3264_fcntl")), Some(machine.fcntl));
         assert_eq!(known("ioctl"), Some(machine.ioctl));
+        // The last call that somebody has looked at; older headers do not have it yet.
+        assert!(known("mseal").is_none_or(|last| last + 1 == filter::NEWER));
         assert_eq!(known("seccomp").map(c_long::from), Some(seccomp));
         assert_eq!(known("close_range").map(c_long::from), Some(CLOSE_RANGE));
         assert_eq!(known("landlock_create_ruleset").map(c_long::from), Some(CREATE_RULESET));

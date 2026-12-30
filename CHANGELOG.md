@@ -4,6 +4,7 @@
 
 - The crate says what crates.io shows: its page, its words and its place. Nothing is published yet.
 - The lock: a process that reads a file of a stranger gives up all other files, the network and other programs first.
+- The lock also refuses what Landlock does not cover: changing rights, owner, times and notes of a file, letters and signals to other programs, shared memory, and every call that is newer than its list.
 - The hand-over: finished pictures, pages, sound and other bytes go from the locked process to its window through a shared memory, and the window checks every number.
 - Each event names its turn, so a window can drop a picture from before a jump that is still on its way.
 - A share of the places for the sound, so that a fast sound never keeps the pictures out.

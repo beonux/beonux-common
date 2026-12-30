@@ -3,7 +3,9 @@
 //!
 //! This program has no test harness, as that starts threads before the lock can close. It
 //! runs itself once as the locked process.
-#![cfg_attr(not(target_os = "linux"), allow(missing_docs))]
+
+#![deny(unsafe_code)]
+#![warn(missing_docs)]
 
 #[cfg(target_os = "linux")]
 fn main() {
@@ -14,6 +16,8 @@ fn main() {
 fn main() {}
 
 #[cfg(target_os = "linux")]
+// Calls to the kernel that no safe function offers: one of the named exceptions.
+#[allow(unsafe_code)]
 mod linux {
     use std::io::{ErrorKind, Write};
     use std::os::fd::{AsRawFd, OwnedFd, RawFd};

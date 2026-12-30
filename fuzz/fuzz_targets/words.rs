@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Whatever bytes come, a word or an order is refused or has exactly this one form, and
 //! what it describes can be.
+
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![no_main]
 
 use beonux_common::handover::card::{CARD, Card};
