@@ -63,12 +63,14 @@ impl Choice {
         // The keyboard begins at the chosen one, and a long list scrolls to it. The lines get their
         // places after the list has come, and nothing can scroll to a line without a place.
         let lines = Rc::downgrade(&choice.lines);
-        popover.connect_map(move |_| {
+        popover.connect_map(move |popover| {
             let lines = lines.clone();
-            glib::idle_add_local_once(move || {
+            popover.add_tick_callback(move |_, _| {
                 let lines = lines.upgrade();
                 let mut all = lines.iter().flat_map(|lines| lines.iter());
-                all.find(|line| line.is_active()).map(gtk::ToggleButton::grab_focus);
+                let line = all.find(|line| line.is_active());
+                let placed = line.filter(|line| line.height() > 0);
+                glib::ControlFlow::from(placed.map(gtk::ToggleButton::grab_focus).is_none())
             });
         });
         choice.listen(Rc::new(heard));

@@ -19,7 +19,7 @@ A window that is not written in Rust follows the same numbers.
 8. **A press shows at once.** Every control looks different while it is pressed.
 9. **Return and Escape.** Return does the main thing and Escape leaves. The main button is the last one in its row.
 10. **Waiting has a place.** A control that takes a while says so where it stands. It keeps its width, and nothing beside it jumps.
-11. **No window buttons.** A window of Beonux draws no buttons for closing or for its size, and nobody draws them for it. The line around a window says how the work in it stands, the pill at the middle of its top edge offers what fits, and "Close" is in the menu of the b. The middle of the top edge stays free.
+11. **No window buttons.** A window of Beonux draws no buttons for closing or for its size, and nobody draws them for it. Each window has one small handle at the middle of its top edge, always in sight, and it offers what a person can do with the window in plain words: see [Windows](#windows). The middle of the top edge stays free.
 
 ## Which one
 
@@ -60,6 +60,20 @@ On a web page a control is 44 high to see, too: no window around it gives the fi
 The distances are steps of the golden ratio: 1, 2, 3, 5, 8, 13, 21, 34, 55 and 89. The names of the
 colours are those of [`look/src/colours.rs`](../look/src/colours.rs), where a test holds words at 7 to 1
 and the edge of a control at 3 to 1, in light and in dark.
+
+## Distances
+
+| Between | Distance |
+| --- | --- |
+| Two buttons side by side | 8 |
+| A name and the control below it | 8 |
+| A symbol and its word | 8 |
+| The edge of a control or a card and what is inside | 13 |
+| Two groups on a page, two cards, two rows of a form | 21 |
+| The page and the edge of its window | 21 in a narrow window, 34 in a wide one with no sidebar |
+
+Lines of settings and rows of a list have no distance between them: a thin line does it, and each keeps 5 above and
+below its control. The distance is measured between what a person sees, not between the larger parts that a finger hits.
 
 ## Each state
 
@@ -110,6 +124,18 @@ No state is told by a colour alone: a line, a ground or a word changes with it.
 - A part of a page has a heading above it, as a screen reader needs one too.
 - The control of a row ends at the same edge in every row.
 - Nothing hides behind a swipe or the right button only: what they do is also a button or a line of a menu.
+
+## Windows
+
+A person does not have to know a key or a gesture to move, hide or close a window.
+
+- The handle is a bar of 55 by 5 at the middle of the top edge, and it is always in sight. It has the colour of an edge, and the accent when the pointer is over it. It hears a press in 144 by 21, and a finger in 144 by 44.
+- Point at it, or tap it, and it opens to a row of words: "Width", "Keep in view", "Hide", "Close". Each one shows its key, so that a person can learn it there. Escape or a press beside it closes the row.
+- "Width" goes through half, 0.618 and all of the screen. "Keep in view" lifts the window above the others, and then the word is "Put back". "Hide" puts it away: its symbol in the dock brings it back.
+- Drag the handle to move the window.
+- "Close" comes last, as what takes away stands apart, and it asks when something is not saved.
+- The same four can be reached with Super + Alt and F, P, Y or W, and "Close" is also in the menu of the b.
+- An app has nothing to do for it but one thing: it leaves 36 free at the middle of its top edge.
 
 ## Ways through an app
 

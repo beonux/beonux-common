@@ -7,6 +7,7 @@
 use std::cell::RefCell;
 use std::process::Command;
 use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 use beonux_look::button::Weight;
 use beonux_look::choice::Choice;
@@ -199,9 +200,10 @@ fn scrolls() {
     let popover = choice.button.popover().unwrap();
     let list = popover.child().and_downcast::<gtk::ScrolledWindow>().unwrap();
     let work = gtk::glib::MainContext::default();
-    // This never ends when the list does not go to the chosen line.
+    let end = Instant::now() + Duration::from_secs(8);
     while list.vadjustment().value() < 34.0 * 11.0 {
-        work.iteration(true);
+        assert!(Instant::now() < end, "the list does not go to the chosen line");
+        work.iteration(false);
     }
     assert!(list.height() <= 34 * 11, "{} is too high", list.height());
     assert!(line_of(&choice, 18).is_focus(), "the keyboard begins there");
