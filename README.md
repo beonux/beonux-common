@@ -335,7 +335,7 @@ And [one](proofs/CommonProofs/Lock/Filter.lean) about a model of the filter for 
 
 - Every call gets the answer that is written down for it, and there always is one.
 - A call of the table never gets through, nor does one that Linux added after the last one that was looked at.
-- `clone` starts no new process, no socket is made that sends letters to any address, no signal goes to another process, and no file system gets an order.
+- `clone` starts no new process, no socket is made that sends letters to any address, no signal goes to another process, and nobody gets an order but terminals and the graphics chip.
 
 The rules for files (Landlock) are kept by Linux and are tested, not proved.
 

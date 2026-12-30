@@ -79,18 +79,18 @@ const CLONE_THREAD: u32 = 0x0001_0000;
 const THIS_COMPUTER: u32 = 1;
 /// The kinds of sockets that send letters have this bit, and streams do not.
 const LETTERS: u32 = 2;
-/// Orders of `ioctl`. Two put words into a terminal, as if a person had typed them, and two
-/// say who gets the signals of a socket.
-const ORDERS: &[u32] = &[0x5412, 0x541c, 0x8901, 0x8902];
-/// The second byte of an order says who made it. These four are file systems (`f`, `X`, `v` and
-/// Btrfs). One of their orders makes a file that is open for reading unchangeable for ever.
+/// Two orders of a terminal put words into it, as if a person had typed them.
+const TYPING: &[u32] = &[0x5412, 0x541c];
+/// The second byte of an order of `ioctl` says who made it.
 const LETTER: u32 = 0xff00;
-const FILE_SYSTEMS: &[u32] = &[0x6600, 0x5800, 0x7600, 0x9400];
-/// Orders of `fcntl`. Those with a lock let other programs wait for the file (`F_SETLK`,
-/// `F_SETLKW`, `F_OFD_SETLK`, `F_OFD_SETLKW`, `F_SETLEASE`, `F_SETDELEG`). Three have a signal
-/// sent (`F_SETOWN`, `F_SETSIG`, `F_SETOWN_EX`), one watches a folder (`F_NOTIFY`), and two
-/// leave a hint with a file (`F_SET_RW_HINT`, `F_SET_FILE_RW_HINT`).
-const ON_FILES: &[u32] = &[6, 7, 8, 10, 15, 37, 38, 1024, 1026, 1036, 1038, 1040];
+/// Only these may get orders: terminals and pipes (`T`), the graphics chip (`d`), its pictures
+/// (`b`) and what tells that one is finished (`>`). So no file system gets any. One of their
+/// orders makes a file that is open for reading unchangeable for ever.
+const MAKERS: &[u32] = &[0x5400, 0x6400, 0x6200, 0x3e00];
+/// All that `fcntl` may do: copy an open file, ask whether two are the same, read and set its
+/// flags, the size of a pipe and the seals of a memory. No signals, locks, leases and watches.
+const ON_FILES: &[u32] = &[0, 1, 2, 3, 4, 1027, 1030, 1031, 1032, 1033, 1034];
+const WHOLE: u32 = u32::MAX;
 
 /// 64-bit Intel and AMD.
 pub const X86_64: Machine = Machine {
@@ -133,6 +133,7 @@ pub const X86_64: Machine = Machine {
         ("fchown", 93),
         ("lchown", 94),
         ("ptrace", 101),
+        ("syslog", 103),
         ("rt_sigqueueinfo", 129),
         ("utime", 132),
         ("setpriority", 141),
@@ -194,6 +195,8 @@ pub const X86_64: Machine = Machine {
         ("process_madvise", 440),
         ("mount_setattr", 442),
         ("fchmodat2", 452),
+        ("statmount", 457),
+        ("listmount", 458),
     ],
 };
 
@@ -239,6 +242,7 @@ pub const AARCH64: Machine = Machine {
         ("unshare", 97),
         ("kexec_load", 104),
         ("init_module", 105),
+        ("syslog", 116),
         ("ptrace", 117),
         ("kill", 129),
         ("tkill", 130),
@@ -291,6 +295,8 @@ pub const AARCH64: Machine = Machine {
         ("process_madvise", 440),
         ("mount_setattr", 442),
         ("fchmodat2", 452),
+        ("statmount", 457),
+        ("listmount", 458),
     ],
 };
 
@@ -309,15 +315,21 @@ fn only_with(call: u32, right: u32) -> [Step; 5] {
     ]
 }
 
-/// A call that may go on unless its second value is one of `orders` or has one of `letters`.
-fn all_but(call: u32, orders: &[u32], letters: &[u32]) -> Vec<Step> {
-    let block = 2 * (orders.len() + letters.len()) as u8 + 3;
-    let refused = |&value: &u32| [step(EQUAL, 0, 1, value), step(ANSWER, 0, 0, REFUSE)];
+/// A call that may go on when the part `mask` of its second value is one of `allowed`, and the
+/// whole of it none of `refused`.
+fn only_orders(call: u32, refused: &[u32], mask: u32, allowed: &[u32]) -> Vec<Step> {
+    let block = 2 * (refused.len() + allowed.len()) as u8 + 3;
+    let each = |values: &[u32], said: u32| {
+        let steps = values
+            .iter()
+            .flat_map(|&value| [step(EQUAL, 0, 1, value), step(ANSWER, 0, 0, said)]);
+        steps.collect::<Vec<_>>()
+    };
     let mut steps = vec![step(EQUAL, 0, block, call), step(LOAD, 0, 0, SECOND)];
-    steps.extend(orders.iter().flat_map(refused));
-    steps.push(step(MASK, 0, 0, LETTER));
-    steps.extend(letters.iter().flat_map(refused));
-    steps.push(step(ANSWER, 0, 0, ALLOW));
+    steps.extend(each(refused, REFUSE));
+    steps.push(step(MASK, 0, 0, mask));
+    steps.extend(each(allowed, ALLOW));
+    steps.push(step(ANSWER, 0, 0, REFUSE));
     steps
 }
 
@@ -360,8 +372,8 @@ pub fn program(machine: &Machine, me: u32) -> Vec<Step> {
     for &(_, number) in machine.of_itself {
         steps.extend(only_with(number, 0));
     }
-    steps.extend(all_but(machine.fcntl, ON_FILES, &[]));
-    steps.extend(all_but(machine.ioctl, ORDERS, FILE_SYSTEMS));
+    steps.extend(only_orders(machine.fcntl, &[], WHOLE, ON_FILES));
+    steps.extend(only_orders(machine.ioctl, TYPING, LETTER, MAKERS));
     steps.push(step(ANSWER, 0, 0, ALLOW));
     steps
 }
