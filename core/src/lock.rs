@@ -45,7 +45,8 @@ pub struct Rules<'a> {
     pub keep: &'a [RawFd],
     /// Folders and files to read. One that is not there is left out.
     pub read: &'a [&'a Path],
-    /// Devices to read, write and give orders to, such as the graphics chip.
+    /// Devices to read, write and give orders to, such as the graphics chip. Of that one name
+    /// only the part that draws (`renderD*`), as `card*` also sets the screen.
     pub devices: &'a [&'a Path],
 }
 
@@ -229,8 +230,10 @@ mod tests {
         let known = |name: &str| {
             text.lines().find_map(|line| {
                 let mut words = line.split_whitespace();
-                let right = words.next() == Some("#define")
-                    && words.next().and_then(|word| word.strip_prefix("__NR_")) == Some(name);
+                let mut right = words.next() == Some("#define");
+                // On Arm a few old names have the number of bits in them: `__NR3264_fcntl`.
+                let said = words.next().and_then(|word| word.strip_prefix("__NR"));
+                right &= said.map(|word| word.trim_start_matches("3264")) == Some(&format!("_{name}"));
                 right.then(|| words.next()?.parse::<u32>().ok()).flatten()
             })
         };
@@ -242,7 +245,7 @@ mod tests {
         assert_eq!(known("clone3"), Some(filter::CLONE3));
         assert_eq!(known("socketpair"), Some(machine.socketpair));
         assert_eq!(known("tgkill"), Some(machine.tgkill));
-        assert_eq!(known("fcntl").or_else(|| known("3264_fcntl")), Some(machine.fcntl));
+        assert_eq!(known("fcntl"), Some(machine.fcntl));
         assert_eq!(known("ioctl"), Some(machine.ioctl));
         // The last call that somebody has looked at; older headers do not have it yet.
         assert!(known("mseal").is_none_or(|last| last + 1 == filter::NEWER));

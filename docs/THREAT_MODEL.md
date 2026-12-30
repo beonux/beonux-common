@@ -24,8 +24,9 @@ The border runs between the reading process and the window. [Figure 1 of the arc
 | T10 | A picture on the graphics card is never finished | The window waits for a set time and goes on | [card.rs](../core/tests/card.rs), with the kernel module `vgem` |
 | T11 | It changes who may read a file, its owner, its times or its notes, by its place or as an open file | The calls are refused, as Landlock does not cover them | [lock.rs](../core/tests/lock.rs) |
 | T12 | It reaches another program with a letter, a signal, a shared memory, a queue or a limit | The calls are refused, or allowed only for the process itself | [lock.rs](../core/tests/lock.rs); `no_letters` and `no_signal_to_another` in [Filter.lean](../proofs/CommonProofs/Lock/Filter.lean) |
-| T13 | It watches a folder to learn the names of files, or reads the notes on a file | The calls are refused | [lock.rs](../core/tests/lock.rs) |
-| T14 | A package from outside brings something bad | `core` and `texts` use none; `cargo deny` checks those of `look` | [Cargo.lock](../Cargo.lock), [deny.toml](../deny.toml) |
+| T13 | It makes a file unchangeable, or lets other programs wait for it | Orders to file systems, locks and leases are refused | [lock.rs](../core/tests/lock.rs); `no_order_to_a_file_system` in [Filter.lean](../proofs/CommonProofs/Lock/Filter.lean) |
+| T14 | It watches a folder to learn the names of files, or reads the notes on a file | The calls are refused | [lock.rs](../core/tests/lock.rs) |
+| T15 | A package from outside brings something bad | `core` and `texts` use none; `cargo deny` checks those of `look` | [Cargo.lock](../Cargo.lock), [deny.toml](../deny.toml) |
 
 ## What is not stopped
 
@@ -34,6 +35,8 @@ The border runs between the reading process and the window. [Figure 1 of the arc
 - **Linux itself.** A fault in the kernel is a way out.
 - **The rules an app gives.** A folder that an app names can be read. The lock cannot tell that it should not have been named.
 - **Whether a file is there.** A locked process can ask Linux if a place exists that it can name, and how large and how old the file is. It can tell nobody but the window.
+- **How the shared open file is used.** The window and the locked process share one open file, and so its place and its flags. The window must not trust either of them.
+- **A device that does more than draw.** Name only the part of the graphics chip that draws (`renderD*`), and never the one that also sets the screen (`card*`).
 - **An older Linux.** Landlock 3 came with Linux 6.2. On an older one `lock` fails, and the app opens no file.
 - **The Landlock rules are tested, not proved.** The proofs cover the filter of the calls.
 
