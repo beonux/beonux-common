@@ -11,7 +11,7 @@ This page is for those who want to look at it, or build it alone. Nothing is rel
 | File | What it is |
 | :--- | :--- |
 | `beonux-common-VERSION.tar.gz` | The source of all three crates, as Git has it at the tag |
-| `beonux-common-VERSION-crates.tar.gz` | Every crate that they need. It unpacks over the source, and then nothing is fetched |
+| `beonux-common-VERSION-crates.tar.gz` | Every crate that they need. Unpack it after the source, over it. Then nothing is fetched |
 | `beonux-common-VERSION.spdx.json` | The list of parts, with licences and checksums |
 | `SHA256SUMS` | The checksums of the files above |
 
