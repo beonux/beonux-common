@@ -21,10 +21,11 @@ fn main() {
         assert_eq!(ink(), LIGHT_INK);
         return;
     }
-    let tries: [(&str, fn()); 5] = [
+    let tries: [(&str, fn()); 6] = [
         ("GTK understands every rule in both themes", every_rule),
         ("each round button has room for a finger", room_for_a_finger),
         ("a button has its name and a new one after a change", names),
+        ("the Beonux symbol opens the menu and stays bare", menu),
         ("a second window follows the desktop", follows),
         ("a desktop without the setting gets the dark theme", bare),
     ];
@@ -80,6 +81,29 @@ fn names() {
     assert_eq!(seen(&play), as_text("media-playback-start-symbolic", "Play"));
     button::change(&play, "media-playback-pause-symbolic", "Pause");
     assert_eq!(seen(&play), as_text("media-playback-pause-symbolic", "Pause"));
+}
+
+fn menu() {
+    let popover = gtk::Popover::builder().child(&gtk::Label::new(Some("About"))).build();
+    let bee = button::menu("Menu", &popover);
+    let window = gtk::Window::builder().css_classes(["beonux"]).child(&bee).build();
+    window.present();
+    let inner = bee.first_child().unwrap();
+    assert_eq!([least(&bee), least(&inner)], [[44, 44]; 2]);
+    assert_eq!(bee.tooltip_text().as_deref(), Some("Menu"));
+    assert!(bee.is_primary(), "F10 opens it");
+    let page = inner.color();
+    bee.popup();
+    assert!(bee.is_active() && popover.is_visible());
+    assert_eq!(
+        (inner.color(), least(&bee)),
+        (page, [44, 44]),
+        "it looks the same while the menu is open"
+    );
+    bee.popdown();
+    bee.add_css_class("over");
+    assert_eq!(inner.color().to_string(), "rgb(255,255,255)");
+    window.destroy();
 }
 
 /// The colour of the text in a window of ours.

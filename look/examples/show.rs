@@ -63,6 +63,12 @@ fn buttons(picture: &str, over: bool) -> gtk::Box {
         on.upcast(),
         off,
     ];
+    let popover = gtk::Popover::builder().child(&gtk::Label::new(Some("About"))).build();
+    let bee = button::menu("Menu", &popover);
+    if over {
+        bee.add_css_class("over");
+    }
+    row.append(&bee);
     for button in &all {
         if over {
             button::lay_over(button);

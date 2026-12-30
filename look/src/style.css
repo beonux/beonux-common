@@ -30,6 +30,18 @@ button.round:disabled { color: var(--bx-edge); }
 /* GTK fades it once more, and then nobody sees it. */
 button.round:disabled > image { -gtk-icon-filter: none; opacity: 1; }
 
+/* The Beonux symbol that opens the menu of an app, always bare. */
+menubutton.bee > button, menubutton.bee > button:hover, menubutton.bee > button:active, menubutton.bee > button:checked {
+  min-width: 34px; min-height: 34px; padding: 5px;
+  border: none; border-radius: 13px; box-shadow: none;
+  background: none; color: var(--bx-text);
+}
+menubutton.bee > button > image { -gtk-icon-size: 25px; }
+menubutton.bee > button:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -2px; }
+/* The app darkens the picture behind it. */
+menubutton.bee.over > button { color: #FFFFFF; }
+menubutton.bee.over > button:focus-visible { outline-color: #FFFFFF; }
+
 button.plain, button.main {
   min-height: 34px; padding: 5px 13px;
   border: 1px solid var(--bx-edge); border-radius: 8px; box-shadow: none;

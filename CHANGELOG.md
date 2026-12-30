@@ -10,3 +10,4 @@
 - Pictures can stay in the memory of the graphics card: the locked process hands each buffer of the decoder over once, and then only its number.
 - Texts: an app is written in English, and a table of its own gives the French.
 - Look: the light and the dark theme, the type, and round buttons with room for a finger, on the page or over a film.
+- Look: the Beonux symbol at the top left of a window opens the menu of the app, and so does F10.
