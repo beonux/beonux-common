@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Shows the shared controls, to look at them: `cargo run -p beonux-look --example show`.
 
-use beonux_look::{button, style};
+use beonux_look::{button, menu, style};
 use gtk::prelude::*;
 use gtk::{Orientation, glib};
 
@@ -36,6 +36,19 @@ fn show(app: &gtk::Application) {
 
 fn words() -> gtk::Box {
     let row = gtk::Box::builder().spacing(13).css_classes(["sample"]).build();
+    let line = |symbol, name, keys, action| menu::Line {
+        symbol,
+        name,
+        keys,
+        action,
+    };
+    row.append(&menu::of(
+        "Menu",
+        &[
+            line("document-open-symbolic", "Open…", "Ctrl O", "window.close"),
+            line("printer-symbolic", "Print…", "Ctrl P", "win.nothing"),
+        ],
+    ));
     for (text, class) in [
         ("Title", "title"),
         ("Heading", "heading"),

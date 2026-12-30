@@ -42,6 +42,18 @@ menubutton.bee > button:focus-visible { outline: 2px solid var(--bx-text); outli
 menubutton.bee.over > button { color: #FFFFFF; }
 menubutton.bee.over > button:focus-visible { outline-color: #FFFFFF; }
 
+popover.lines > contents {
+  padding: 5px; border: 1px solid var(--bx-edge); border-radius: 13px;
+  background: var(--bx-card); color: var(--bx-text); font-family: "Beonux Sans"; font-size: 13px;
+}
+popover.lines button {
+  min-height: 34px; padding: 5px 13px; border: none; border-radius: 8px; box-shadow: none;
+  background: none; color: var(--bx-text); font-weight: 400;
+}
+popover.lines button:hover, popover.lines button:active { background: var(--bx-raised); }
+popover.lines button:disabled { color: var(--bx-quiet); }
+popover.lines button:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -3px; }
+
 button.plain, button.main {
   min-height: 34px; padding: 5px 13px;
   border: 1px solid var(--bx-edge); border-radius: 8px; box-shadow: none;

@@ -135,7 +135,7 @@ let play = beonux_look::button::round("media-playback-start-symbolic", "Play");
 beonux_look::button::lay_over(&play); // on a dark plate, for a place over a film
 ```
 
-A window with the class `beonux` gets our colours and type and follows the desktop between light and dark. Text reaches 7 to 1 on every ground, and a button with a plate reaches it over any picture. A round button is 44 by 44 points and tells its name to a screen reader. `cargo run -p beonux-look --example show` shows them all.
+A window with the class `beonux` gets our colours and type and follows the desktop between light and dark. Text reaches 7 to 1 on every ground, and a button with a plate reaches it over any picture. A round button is 44 by 44 points and tells its name to a screen reader. `menu::of` puts the menu of an app behind the Beonux symbol. `cargo run -p beonux-look --example show` shows them all.
 
 ## Checks
 
