@@ -24,7 +24,7 @@ The border runs between the reading process and the window. [Figure 1 of the arc
 | T10 | A picture on the graphics card is never finished | The window waits for a set time and goes on | [card.rs](../core/tests/card.rs), with the kernel module `vgem` |
 | T11 | It changes who may read a file, its owner, its times or its notes, by its place or as an open file | The calls are refused, as Landlock does not cover them | [lock.rs](../core/tests/lock.rs) |
 | T12 | It reaches another program with a letter, a signal, a shared memory, a queue or a limit | The calls are refused, or allowed only for the process itself | [lock.rs](../core/tests/lock.rs); `no_letters` and `no_signal_to_another` in [Filter.lean](../proofs/CommonProofs/Lock/Filter.lean) |
-| T13 | It makes a file unchangeable, or lets other programs wait for it | Orders to file systems, locks and leases are refused | [lock.rs](../core/tests/lock.rs); `no_order_to_a_file_system` in [Filter.lean](../proofs/CommonProofs/Lock/Filter.lean) |
+| T13 | It makes a file unchangeable, or lets other programs wait for it | Only terminals and the graphics chip get orders, and locks and leases are refused | [lock.rs](../core/tests/lock.rs); `no_order_to_a_file_system` in [Filter.lean](../proofs/CommonProofs/Lock/Filter.lean) |
 | T14 | It watches a folder to learn the names of files, or reads the notes on a file | The calls are refused | [lock.rs](../core/tests/lock.rs) |
 | T15 | A package from outside brings something bad | `core` and `texts` use none; `cargo deny` checks those of `look` | [Cargo.lock](../Cargo.lock), [deny.toml](../deny.toml) |
 

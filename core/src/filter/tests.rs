@@ -34,7 +34,7 @@ fn answer(machine: &Machine, arch: u32, call: u32, first: u32, second: u32) -> u
 #[test]
 fn every_number_gets_the_answer_of_the_table() {
     for machine in [&X86_64, &AARCH64] {
-        let asked = [machine.clone, machine.socketpair, machine.tgkill];
+        let asked = [machine.clone, machine.socketpair, machine.tgkill, machine.ioctl];
         for call in 0..2048 {
             let refused = machine.refused.iter().any(|&(_, number)| number == call);
             let expected = match call {
@@ -86,31 +86,44 @@ fn a_process_ends_and_limits_only_itself() {
 }
 
 #[test]
-fn a_terminal_and_a_file_get_only_harmless_orders() {
+fn only_the_graphics_chip_and_a_terminal_get_orders() {
     for machine in [&X86_64, &AARCH64] {
         let ioctl = |order| answer(machine, machine.arch, machine.ioctl, 0, order);
-        let fcntl = |order| answer(machine, machine.arch, machine.fcntl, 0, order);
-        assert!(ORDERS.iter().all(|&order| ioctl(order) == REFUSE));
-        assert!(ON_FILES.iter().all(|&order| fcntl(order) == REFUSE));
-        // Marks and version of a file, never to be changed again, a part of Btrfs, a copy.
-        for order in [
-            0x4008_6602,
-            0x4008_6604,
-            0x401c_5820,
-            0x4008_7602,
-            0x4080_6685,
-            0x5000_940e,
-            0x4004_9409,
-        ] {
+        for letter in 0..=0xff_u32 {
+            let expected = if [0x54, 0x64, 0x62, 0x3e].contains(&letter) {
+                ALLOW
+            } else {
+                REFUSE
+            };
+            for rest in [0, 0x01, 0x4004_0001, 0xc0ff_00ff] {
+                assert_eq!(ioctl(rest | letter << 8), expected, "{letter:#x} {rest:#x}");
+            }
+        }
+        for typing in [0x5412, 0x541c] {
+            assert_eq!(ioctl(typing), REFUSE);
+        }
+        // Never to be changed again, marks of a file, a part of Btrfs, marks on FAT.
+        for order in [0x4080_6685, 0x4008_6602, 0x401c_5820, 0x5000_940e, 0x4004_7211] {
             assert_eq!(ioctl(order), REFUSE, "{order:#x}");
         }
-        for order in [0xc010_6409, 0x4008_6200, 0xc010_3e03, 0x4020_4642, 0x8901_0000] {
-            assert_eq!(ioctl(order), ALLOW, "the graphics chip gets its orders: {order:#x}");
+    }
+}
+
+#[test]
+fn an_open_file_can_be_copied_but_not_locked_or_watched() {
+    for machine in [&X86_64, &AARCH64] {
+        let fcntl = |order| answer(machine, machine.arch, machine.fcntl, 0, order);
+        for order in 0..2048 {
+            let expected = if ON_FILES.contains(&order) { ALLOW } else { REFUSE };
+            assert_eq!(fcntl(order), expected, "{order}");
         }
-        assert_eq!(ioctl(0x5413), ALLOW);
-        assert_eq!(ioctl(8), ALLOW, "an order of the other call");
-        assert_eq!(fcntl(0x5412), ALLOW, "and the other way round");
-        assert_eq!(fcntl(1030), ALLOW, "a copy of an open file");
+        for order in [6, 7, 8, 10, 15, 37, 38, 1024, 1026, 1036, 1038, 1040, 0x1_0000] {
+            assert_eq!(
+                fcntl(order),
+                REFUSE,
+                "a lock, a signal, a lease, a watch or a hint: {order}"
+            );
+        }
     }
 }
 
