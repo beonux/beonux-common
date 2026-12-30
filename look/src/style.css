@@ -1,11 +1,14 @@
 /* Sizes are golden steps: 1 2 3 5 8 13 21 34 55 89 for space, 11 13 18 21 29 for text. */
-/* A finger needs 44: what is pressed is 34 high with 5 above and below. */
+/* A finger needs 44: what is pressed is 34 to see, and a transparent border of 5 lies around it.
+   That border is even on all sides, or GTK draws the corners wrong. */
 /* Every part inherits the font. A rule for "*" would outrank the classes below. */
 window.beonux {
   font-family: "Beonux Sans";
   background: var(--bx-page);
   color: var(--bx-text);
   font-size: 13px;
+  /* A symbol has the colour of the words beside it, also a check mark that a theme draws in green. */
+  -gtk-icon-palette: success currentColor, warning currentColor, error currentColor;
 }
 .quiet {
   color: var(--bx-quiet);
@@ -16,19 +19,30 @@ window.beonux {
 .heading { font-weight: 600; }
 .title { font-size: 21px; font-weight: 700; }
 
-/* A round button with one symbol: 34 with 5 around it. */
+/* A round button with one symbol. The transparent border is there for the finger. */
 button.round {
-  min-width: 34px; min-height: 34px; padding: 5px;
-  border: none; border-radius: 50%; box-shadow: none;
-  background: none; color: var(--bx-text);
+  min-width: 34px; min-height: 34px; padding: 0;
+  border: 5px solid transparent; border-radius: 50%; box-shadow: none;
+  background: none; background-clip: padding-box; color: var(--bx-text);
 }
 button.round > image { -gtk-icon-size: 21px; }
-button.round:hover { background: var(--bx-raised); }
-button.round:active { background: var(--bx-raised); box-shadow: inset 0 0 0 1px var(--bx-edge); }
-button.round:checked { background: var(--bx-accent); color: var(--bx-ink); }
+button.round:hover { background-color: var(--bx-raised); }
+button.round:active { background-color: var(--bx-raised); box-shadow: inset 0 0 0 1px var(--bx-edge); }
+button.round:checked { background-color: var(--bx-accent); color: var(--bx-ink); }
 button.round:disabled { color: var(--bx-edge); }
 /* GTK fades it once more, and then nobody sees it. */
 button.round:disabled > image { -gtk-icon-filter: none; opacity: 1; }
+/* Alone on a page it has a ground, so that everybody sees a button. */
+button.round.solid { margin: 0 -5px; background-color: var(--bx-raised); box-shadow: inset 0 0 0 1px var(--bx-edge); }
+button.round.solid:hover { box-shadow: inset 0 0 0 2px var(--bx-edge); }
+button.round.solid:active { background-color: var(--bx-card); box-shadow: inset 0 0 0 2px var(--bx-accent); }
+button.round.solid.accent { background-color: var(--bx-accent); box-shadow: none; color: var(--bx-ink); }
+button.round.solid.accent:hover { box-shadow: inset 0 0 0 2px var(--bx-ink); }
+button.round.solid.accent:active { box-shadow: inset 0 0 0 3px var(--bx-ink); }
+button.round.solid:disabled, button.round.solid.accent:disabled { background-color: transparent; box-shadow: inset 0 0 0 1px var(--bx-rim); color: var(--bx-quiet); }
+button.round.large { margin: 0; min-width: 89px; min-height: 89px; border: none; font-size: 18px; font-weight: 500; }
+button.round.large.accent { font-weight: 600; }
+button.round.large > image { -gtk-icon-size: 29px; }
 
 /* The Beonux symbol that opens the menu of an app, always bare. */
 menubutton.bee > button, menubutton.bee > button:hover, menubutton.bee > button:active, menubutton.bee > button:checked {
@@ -53,21 +67,100 @@ popover.lines button:hover, popover.lines button:active { background: var(--bx-r
 popover.lines button:disabled { color: var(--bx-quiet); }
 popover.lines button:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -3px; }
 
-button.plain, button.main {
-  min-height: 34px; padding: 5px 13px;
-  border: 1px solid var(--bx-edge); border-radius: 8px; box-shadow: none;
-  background: var(--bx-raised); color: var(--bx-text); font-weight: 500;
+/* A button with words. One on each page is the main one. */
+button.plain, button.main, button.danger {
+  min-height: 34px; margin: 0 -5px; padding: 0 13px;
+  border: 5px solid transparent; border-radius: 13px; box-shadow: inset 0 0 0 1px var(--bx-edge);
+  background: var(--bx-raised); background-clip: padding-box; color: var(--bx-text); font-weight: 500;
 }
-button.main { background: var(--bx-accent); border-color: var(--bx-accent); color: var(--bx-ink); font-weight: 600; }
-button.plain:disabled, button.main:disabled { background: none; border-style: dashed; color: var(--bx-quiet); }
+button.danger { color: var(--bx-danger); }
+button.plain:hover, button.danger:hover { box-shadow: inset 0 0 0 2px var(--bx-edge); }
+button.plain:active, button.danger:active { background-color: var(--bx-card); box-shadow: inset 0 0 0 2px var(--bx-accent); }
+button.main { background-color: var(--bx-accent); box-shadow: none; color: var(--bx-ink); font-weight: 600; }
+button.main:hover { box-shadow: inset 0 0 0 2px var(--bx-ink); }
+button.main:active { box-shadow: inset 0 0 0 3px var(--bx-ink); }
+button.plain:disabled, button.main:disabled, button.danger:disabled { background-color: transparent; box-shadow: inset 0 0 0 1px var(--bx-rim); color: var(--bx-quiet); }
 
-button.round:focus-visible, button.plain:focus-visible, button.main:focus-visible {
-  outline: 2px solid var(--bx-text); outline-offset: 2px;
+button.round:focus-visible, button.plain:focus-visible, button.main:focus-visible, button.danger:focus-visible {
+  outline: 2px solid var(--bx-text); outline-offset: -2px;
 }
+
+/* What a person types into. */
+entry.field {
+  min-height: 34px; margin: 0 -5px; padding: 0 13px;
+  border: 5px solid transparent; border-radius: 13px;
+  background: var(--bx-raised); background-clip: padding-box;
+  color: var(--bx-text); box-shadow: inset 0 0 0 1px var(--bx-edge); outline: none; caret-color: var(--bx-text);
+}
+entry.field:focus-within { box-shadow: inset 0 0 0 2px var(--bx-accent); }
+entry.field.wrong { box-shadow: inset 0 0 0 3px var(--bx-danger); }
+entry.field placeholder { color: var(--bx-quiet); opacity: 1; }
+entry.field image { margin: 0 8px 0 0; opacity: 1; color: var(--bx-text); }
+entry.field selection { background: var(--bx-accent); color: var(--bx-ink); }
+entry.field:disabled { background-color: transparent; box-shadow: inset 0 0 0 1px var(--bx-rim); color: var(--bx-quiet); }
+
+/* One of a few. The list lies behind it. */
+menubutton.choice > button {
+  min-height: 34px; margin: 0 -5px; padding: 0 8px 0 13px;
+  border: 5px solid transparent; border-radius: 13px; box-shadow: inset 0 0 0 1px var(--bx-edge);
+  background: var(--bx-raised); background-clip: padding-box; color: var(--bx-text); font-weight: 500;
+}
+menubutton.choice image { -gtk-icon-size: 13px; }
+menubutton.choice > button:hover { box-shadow: inset 0 0 0 2px var(--bx-edge); }
+menubutton.choice > button:active, menubutton.choice > button:checked { background-color: var(--bx-card); box-shadow: inset 0 0 0 2px var(--bx-accent); }
+menubutton.choice > button:disabled { background-color: transparent; box-shadow: inset 0 0 0 1px var(--bx-rim); color: var(--bx-quiet); }
+menubutton.choice > button:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -2px; }
+popover.lines button:checked { background: var(--bx-accent); color: var(--bx-ink); font-weight: 600; }
+popover.lines button:checked:focus-visible { outline-color: var(--bx-ink); }
+
+/* On or off. 42 by 26 to see, and 13 more around it for a finger. */
+switch {
+  margin: -5px -13px; padding: 5px; border: 13px solid transparent; border-radius: 34px;
+  background: var(--bx-raised); background-clip: padding-box; box-shadow: inset 0 0 0 1px var(--bx-edge); outline: none;
+}
+switch > slider { min-width: 0; min-height: 0; padding: 8px; margin: 0; border: none; border-radius: 50%; background: var(--bx-edge); box-shadow: none; }
+switch:hover { box-shadow: inset 0 0 0 2px var(--bx-edge); }
+switch:checked { background-color: var(--bx-accent); box-shadow: none; }
+switch:checked > slider { background: var(--bx-ink); }
+switch:disabled { background-color: transparent; box-shadow: inset 0 0 0 1px var(--bx-rim); }
+switch:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -8px; }
+switch > image { color: transparent; -gtk-icon-size: 1px; }
+
+/* Settings that belong together: one card, one line for each, the name left and its control right. */
+.sheet { padding: 0 13px; border-radius: 13px; background: var(--bx-card); }
+.sheet > .line { min-height: 34px; padding: 5px 0; }
+.sheet > .line + .line { border-top: 1px solid var(--bx-rim); }
+
+/* A list of things has lines between them, and the name of its part above. */
+.part { padding: 21px 0 8px; font-family: "Beonux Display", "Beonux Sans"; font-size: 18px; font-weight: 700; }
+.row { min-height: 34px; padding: 5px 0; border-bottom: 1px solid var(--bx-rim); }
+.part + .row, .part + box > .row:first-child { border-top: 1px solid var(--bx-rim); }
+
+/* The ways through an app: at the side of a wide window, and at the lower edge of a narrow one. */
+.side { padding: 8px 8px 13px; background: var(--bx-card); border-right: 1px solid var(--bx-rim); }
+button.way {
+  min-height: 34px; margin: 0 -5px; padding: 0 13px;
+  border: 5px solid transparent; border-radius: 13px;
+  background: none; background-clip: padding-box; box-shadow: none; color: var(--bx-text); font-weight: 500;
+}
+.tabs { margin: 5px 13px 13px; padding: 5px; border-radius: 34px; background: var(--bx-raised); box-shadow: inset 0 0 0 1px var(--bx-rim); }
+button.tab {
+  min-width: 55px; min-height: 55px; padding: 0; border: none; border-radius: 29px;
+  background: none; box-shadow: none; color: var(--bx-text); font-size: 11px; font-weight: 600;
+}
+button.way > box > image { -gtk-icon-size: 18px; }
+button.tab > box > image { -gtk-icon-size: 21px; }
+button.way:hover { background-color: var(--bx-raised); }
+button.tab:hover, button.way:active, button.tab:active { box-shadow: inset 0 0 0 1px var(--bx-edge); }
+button.way:checked, button.tab:checked { background-color: var(--bx-accent); box-shadow: none; color: var(--bx-ink); font-weight: 600; }
+button.way:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -5px; }
+button.tab:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -2px; }
+button.way:checked:focus-visible, button.tab:checked:focus-visible { outline-color: var(--bx-ink); outline-offset: -8px; }
 
 /* Over a film or a photo the same button has a dark plate of its own, in both themes. The
    picture may have any colour, so white on this plate is AAA even over white. */
 button.round.over { background: rgba(13,13,24,.8); color: #FFFFFF; }
+button.round.over { background-clip: border-box; }
 button.round.over:hover { background: rgba(13,13,24,.9); }
 button.round.over:active { background: #0D0D18; box-shadow: none; }
 /* The dark ring shows that it is on, over white too. */

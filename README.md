@@ -282,7 +282,7 @@ let play = beonux_look::button::round("media-playback-start-symbolic", "Play");
 beonux_look::button::lay_over(&play); // on a dark plate, for a place over a film
 ```
 
-A window with the class `beonux` gets our colours and type and follows the desktop between light and dark. Text reaches 7 to 1 on every ground, and a button with a plate reaches it over any picture. A round button is 44 by 44 points and tells its name to a screen reader. `menu::of` puts the menu of an app behind the Beonux symbol. `cargo run -p beonux-look --example show` shows them all.
+A window with the class `beonux` gets our colours and type and follows the desktop between light and dark. Text reaches 7 to 1 on every ground, and a button with a plate reaches it over any picture. A round button is 44 by 44 points and tells its name to a screen reader. `menu::of` puts the menu of an app behind the Beonux symbol. The crate also has buttons with words, fields, choices, switches, lines of settings, lists, the sidebar and the tabs: [docs/CONTROLS.md](docs/CONTROLS.md) says which one to take, and how each one looks and behaves. `cargo run -p beonux-look --example show` shows the buttons, and the example `pictures` draws every control into a folder.
 
 ---
 
@@ -296,7 +296,8 @@ There are no settings and no files to edit. An app names what its locked process
 
 | Example | What it shows |
 | :--- | :--- |
-| [look/examples/show.rs](look/examples/show.rs) | Every control: `cargo run -p beonux-look --example show` |
+| [look/examples/show.rs](look/examples/show.rs) | The buttons: `cargo run -p beonux-look --example show` |
+| [look/examples/pictures.rs](look/examples/pictures.rs) | A picture of every control, light and dark |
 | [core/tests/lock.rs](core/tests/lock.rs) | Each thing that a locked process may and may not do |
 | [core/tests/handover.rs](core/tests/handover.rs) | A locked process and its window, from the first picture to the end |
 
@@ -361,6 +362,7 @@ Report vulnerabilities according to [`SECURITY.md`](SECURITY.md).
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md): how the parts fit together
+- [Controls](docs/CONTROLS.md): how every button, field and list looks and behaves
 - [Threat model](docs/THREAT_MODEL.md): what they protect against, and what not
 - [Plan](docs/IMPLEMENTATION-PLAN.md): what is done and what is left
 - [Packaging](docs/PACKAGING.md): what a distribution needs to know

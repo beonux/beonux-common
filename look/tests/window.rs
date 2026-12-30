@@ -8,7 +8,9 @@ use std::cell::RefCell;
 use std::process::Command;
 use std::rc::Rc;
 
-use beonux_look::{button, menu, style};
+use beonux_look::button::Weight;
+use beonux_look::choice::Choice;
+use beonux_look::{button, field, menu, row, style, way};
 use gtk::prelude::*;
 
 /// The text of the dark theme.
@@ -23,10 +25,18 @@ fn main() {
         assert_eq!(ink(), LIGHT_INK);
         return;
     }
-    let tries: [(&str, fn()); 7] = [
+    let tries: [(&str, fn()); 12] = [
         ("GTK understands every rule in both themes", every_rule),
         ("each round button has room for a finger", room_for_a_finger),
         ("a button has its name and a new one after a change", names),
+        ("every control has room for a finger, on and off", every_control),
+        ("a choice shows what a person chose and tells it once", chooses),
+        (
+            "a field that nobody understood is marked until the next letter",
+            refuses,
+        ),
+        ("a line has its name left and its control right", one_line),
+        ("a way at the side and one below say the same", ways),
         ("the Beonux symbol opens the menu and stays bare", bee),
         ("a line of the menu does its work and closes the menu", lines),
         ("a second window follows the desktop", follows),
@@ -84,6 +94,152 @@ fn names() {
     assert_eq!(seen(&play), as_text("media-playback-start-symbolic", "Play"));
     button::change(&play, "media-playback-pause-symbolic", "Pause");
     assert_eq!(seen(&play), as_text("media-playback-pause-symbolic", "Pause"));
+}
+
+/// A window of ours that is on the screen.
+fn window(child: &impl IsA<gtk::Widget>) -> gtk::Window {
+    let window = gtk::Window::builder().css_classes(["beonux"]).child(child).build();
+    window.present();
+    let work = gtk::glib::MainContext::default();
+    while child.width() == 0 {
+        work.iteration(false);
+    }
+    window
+}
+
+fn of_words(weight: Weight) -> gtk::Button {
+    button::words("Ok", weight)
+}
+
+fn every_control() {
+    style::install("");
+    let [bare, solid, large] = ["list-add-symbolic"; 3].map(|symbol| button::round(symbol, "Add"));
+    button::ground(&solid, false);
+    button::ground(&large, true);
+    button::enlarge(&large);
+    let symbol = || gtk::Image::from_icon_name("alarm-symbolic");
+    let names = ["Bell".to_owned(), "Wood".to_owned()];
+    let all: [gtk::Widget; 12] = [
+        of_words(Weight::Plain).upcast(),
+        of_words(Weight::Main).upcast(),
+        of_words(Weight::Danger).upcast(),
+        bare.upcast(),
+        solid.upcast(),
+        large.upcast(),
+        field::field("Get up", "Name").upcast(),
+        field::search("A city").upcast(),
+        Choice::new("Sound", &names, 0, drop).button.upcast(),
+        gtk::Switch::builder().valign(gtk::Align::Center).build().upcast(),
+        way::side(&symbol(), "Alarms").button.upcast(),
+        way::tab(&symbol(), "Alarms").button.upcast(),
+    ];
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, 13);
+    all.iter().for_each(|control| row.append(control));
+    let window = window(&row);
+    for (at, control) in all.iter().enumerate() {
+        // The part of it that takes a press, with its margins, which reach over its neighbours.
+        let size = |control: &gtk::Widget| {
+            let bounds = control.compute_bounds(control).unwrap();
+            [bounds.width(), bounds.height()].map(|side| side.round() as i32)
+        };
+        let usual = size(
+            &control
+                .first_child()
+                .filter(|_| control.is::<gtk::MenuButton>())
+                .unwrap_or(control.clone()),
+        );
+        assert!(usual.iter().all(|side| *side >= 44), "{at}: {usual:?}");
+        let least = least(control);
+        control.set_sensitive(false);
+        assert_eq!(self::least(control), least, "{at}: nothing moves when it is off");
+        control.set_sensitive(true);
+    }
+    assert_eq!(least(&all[5]), [89, 89]);
+    window.destroy();
+}
+
+fn chooses() {
+    let told = Rc::new(RefCell::new(Vec::new()));
+    let hears = Rc::clone(&told);
+    let names = ["Bell", "Chimes", "Wood"].map(str::to_owned);
+    let choice = Choice::new("Sound", &names, 1, move |at| hears.borrow_mut().push(at));
+    let window = window(&choice.button);
+    let shown = || {
+        let word = choice
+            .button
+            .child()
+            .unwrap()
+            .first_child()
+            .and_downcast::<gtk::Label>();
+        word.unwrap().label().to_string()
+    };
+    assert_eq!((choice.chosen(), shown()), (1, "Chimes".into()));
+    choice.choose(0);
+    assert_eq!((choice.chosen(), shown()), (0, "Bell".into()));
+    assert!(told.borrow().is_empty(), "the app itself hears nothing");
+    choice.button.popup();
+    let last = choice.button.popover().unwrap().child().unwrap().last_child();
+    let last = last.and_downcast::<gtk::ToggleButton>().unwrap();
+    assert_eq!(least(&last)[1], 44, "a finger hits each line");
+    for _ in 0..2 {
+        last.emit_clicked();
+        assert_eq!((choice.chosen(), shown()), (2, "Wood".into()), "one is always chosen");
+        assert!(!choice.button.is_active(), "the list closes");
+    }
+    assert_eq!(told.take(), [2, 2]);
+    window.destroy();
+}
+
+fn refuses() {
+    let time = field::field("7:30", "Time");
+    let window = window(&time);
+    time.set_text("soon");
+    field::refuse(&time);
+    assert!(time.has_css_class("wrong"));
+    time.set_text("8");
+    assert!(!time.has_css_class("wrong"));
+    window.destroy();
+}
+
+fn one_line() {
+    let sheet = row::sheet();
+    sheet.append(&row::line("Name", &field::field("None", "Name")));
+    sheet.append(&row::line("Sound", &of_words(Weight::Plain)));
+    let all = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    all.append(&row::part("Alarm"));
+    all.append(&sheet);
+    let window = window(&all);
+    let part = all.first_child().unwrap();
+    assert_eq!(part.accessible_role(), gtk::AccessibleRole::Heading);
+    for line in [sheet.first_child().unwrap(), sheet.last_child().unwrap()] {
+        let (word, control) = (line.first_child().unwrap(), line.last_child().unwrap());
+        let place = |part: &gtk::Widget| part.compute_bounds(&line).unwrap();
+        assert!(place(&word).x() < 1.0);
+        // The ground ends at the edge of the line, and the room for the finger goes beyond it.
+        let end = place(&control).x() + place(&control).width();
+        assert!(
+            (end - line.width() as f32 - 5.0).abs() < 1.0,
+            "{end} of {}",
+            line.width()
+        );
+        assert!(line.height() >= 44);
+    }
+    window.destroy();
+}
+
+fn ways() {
+    let symbol = || gtk::Image::from_icon_name("alarm-symbolic");
+    let both = [way::side(&symbol(), "Alarms"), way::tab(&symbol(), "Alarms")];
+    for way in both {
+        let word = way.parts.last_child().and_downcast::<gtk::Label>().unwrap();
+        assert_eq!(word.label(), "Alarms");
+        assert!(way.parts.first_child().unwrap().is::<gtk::Image>());
+        let window = window(&way.button);
+        let usual = least(&way.button);
+        way.button.set_active(true);
+        assert_eq!(least(&way.button), usual, "nothing moves");
+        window.destroy();
+    }
 }
 
 /// The first drawing in a part of the window.

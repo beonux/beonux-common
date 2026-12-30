@@ -18,6 +18,8 @@ pub struct Colours {
     pub accent: &'static str,
     /// Text on the accent.
     pub ink: &'static str,
+    /// The words of a button that takes something away.
+    pub danger: &'static str,
     /// The edge of what can be pressed: 3 to 1 on all three.
     pub edge: &'static str,
     /// A line that only divides.
@@ -35,6 +37,7 @@ pub const DUSK: Colours = Colours {
     quiet: "#B4B4CE",
     accent: "#ACB2FF",
     ink: "#0D0D18",
+    danger: "#FFA9A3",
     edge: "#7E80A8",
     rim: "rgba(168,172,230,.18)",
     symbol: "#FFFFFF",
@@ -49,6 +52,7 @@ pub const PORCELAIN: Colours = Colours {
     quiet: "#4A403A",
     accent: "#3E429A",
     ink: "#FFFFFF",
+    danger: "#8C1D18",
     edge: "#85776B",
     rim: "rgba(74,58,46,.18)",
     symbol: "#14131A",
@@ -66,6 +70,7 @@ impl Colours {
             ("quiet", self.quiet),
             ("accent", self.accent),
             ("ink", self.ink),
+            ("danger", self.danger),
             ("edge", self.edge),
             ("rim", self.rim),
             ("symbol", self.symbol),
@@ -112,6 +117,7 @@ pub(crate) mod tests {
             for ground in [theme.page, theme.card, theme.raised] {
                 holds(theme.text, ground, 7.0);
                 holds(theme.quiet, ground, 7.0);
+                holds(theme.danger, ground, 7.0);
                 holds(theme.edge, ground, 3.0);
             }
             holds(theme.ink, theme.accent, 7.0);
@@ -128,6 +134,6 @@ pub(crate) mod tests {
     fn a_sheet_names_every_colour() {
         let sheet = DUSK.sheet();
         assert!(sheet.starts_with("window.beonux {\n  --bx-page: #0D0D18;\n"));
-        assert_eq!(sheet.matches("--bx-").count(), 10);
+        assert_eq!(sheet.matches("--bx-").count(), 11);
     }
 }

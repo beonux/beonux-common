@@ -2,6 +2,12 @@
 
 ## [0.0.1] - Unreleased
 
+- Controls: one page says how every button, field, list and menu of Beonux looks and behaves, and which one to take
+  (`docs/CONTROLS.md`). `look` has each of them: buttons with words, large round buttons, fields, choices, switches, lines of
+  settings, lists, the sidebar and the tabs. The user found that the windows of Beonux were not consistent.
+- A button that is off has a thin whole line. It had a dashed one, which looked like a fault.
+- A colour for what takes something away, at 7 to 1 in both themes.
+- A symbol always has the colour of the words beside it, also a check mark that a theme draws in green.
 - The button that opens the menu of an app draws the Beonux symbol itself. It asked the icons of the desktop for it before, and
   with those of GNOME the foot of GNOME stood there. Found by beonux-terminal.
 - The crate says what crates.io shows: its page, its words and its place. Nothing is published yet.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Round buttons with one symbol, 44 by 44, as a finger needs them.
+//! Round buttons with one symbol and buttons with words, 44 high, as a finger needs them.
 //!
 //! A person who sees only the symbol reads the name when the pointer rests on it, and a
 //! screen reader says it. Nothing else depends on the pointer.
@@ -27,6 +27,48 @@ pub fn toggle(symbol: &str, name: &str) -> gtk::ToggleButton {
     let button = gtk::ToggleButton::new();
     dress(&button, symbol, name);
     button
+}
+
+/// How much a button matters on its page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Weight {
+    /// One of several things to do.
+    Plain,
+    /// What most people do next. Each page has one of these at the most.
+    Main,
+    /// It takes something away, so it is never the main one.
+    Danger,
+}
+
+/// A button with words. The keys still belong to the page after a click.
+#[must_use]
+pub fn words(text: &str, weight: Weight) -> gtk::Button {
+    let class = match weight {
+        Weight::Plain => "plain",
+        Weight::Main => "main",
+        Weight::Danger => "danger",
+    };
+    gtk::Button::builder()
+        .label(text)
+        .focus_on_click(false)
+        .valign(gtk::Align::Center)
+        .css_classes([class])
+        .build()
+}
+
+/// Give a round button a ground, for a place where it stands alone on a page. The main one
+/// has the accent.
+pub fn ground(button: &impl IsA<gtk::Button>, is_main: bool) {
+    let button = button.as_ref();
+    button.add_css_class("solid");
+    if is_main {
+        button.add_css_class("accent");
+    }
+}
+
+/// Make a round button 89 wide and high: for the one or two deeds that a page is there for.
+pub fn enlarge(button: &impl IsA<gtk::Button>) {
+    button.as_ref().add_css_class("large");
 }
 
 /// The Beonux symbol at the top left of a window, which opens the menu of the app. So does F10.
