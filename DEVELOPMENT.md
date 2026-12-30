@@ -5,6 +5,8 @@
 | Command | What it does | Needs |
 | :--- | :--- | :--- |
 | `make check` | Format, lint and tests of `core` and `texts` | Rust; Linux for the lock and the hand-over |
+| `make pages` | Follows the links between our own files, and holds the version and the number of packages; part of `make check` | Python 3 |
+| `make licences` | Every file names its licence | reuse |
 | `make look` | Lint and tests of the controls, on a screen that nobody sees | Linux, GTK 4.16 or later, xvfb |
 | `make coverage` | Names each line that no test reaches | Linux, and the llvm-tools of Rust |
 | `make seeds` | Replays every kept input through its fuzz target | a C++ compiler |
@@ -14,6 +16,10 @@
 
 `cargo bench` measures the hand-over and the lock.
 
+`pre-commit install --hook-type pre-commit --hook-type pre-push` runs `make pages` before each commit and `make check` before each push. An editor that knows containers opens `.devcontainer`, which has all that these commands need except Lean, Anneal and the fuzzer.
+
+`scripts/release.sh beonux-common source` writes the archives of a release into `dist/` and sends nothing. The workflow Release does the same when it is started by hand; only a signed tag makes a draft.
+
 `core` needs Rust 1.85 or later. On a Mac, `cargo test -p beonux-common` runs the tests that need no Linux; CI runs the others on x86 and Arm.
 
-[Architecture](docs/ARCHITECTURE.md) says how the parts fit together, the [threat model](docs/THREAT_MODEL.md) what they protect against, and [AGENTS.md](AGENTS.md) has the rules of the repository.
+[Architecture](docs/ARCHITECTURE.md) says how the parts fit together, the [threat model](docs/THREAT_MODEL.md) what they protect against, the [plan](docs/IMPLEMENTATION-PLAN.md) what is left, and [AGENTS.md](AGENTS.md) has the rules of the repository.

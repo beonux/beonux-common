@@ -1,7 +1,7 @@
-.PHONY: check look test seeds fuzz coverage lean anneal
+.PHONY: check pages licences look test seeds fuzz coverage lean anneal
 
 # The lock works on Linux only. On a Mac this checks the filter alone.
-check: seeds
+check: seeds pages
 	@python3 scripts/check_names.py
 	@python3 -I scripts/check_unsafe.py core/src/lock.rs core/src/handover/memory.rs core/src/handover/passing.rs \
 		core/tests/support/buffer.rs core/tests/support/stuck.rs core/tests/handover.rs core/tests/lock.rs
@@ -9,6 +9,16 @@ check: seeds
 	@cargo fmt --manifest-path fuzz/Cargo.toml -- --check
 	@cargo clippy --locked --all-targets -- -D warnings
 	@cargo test --locked
+
+# The links between our own files, one version in all places, and no package more than before.
+pages:
+	@python3 -I scripts/check_links.py
+	@python3 -I scripts/check_versions.py
+	@python3 -I scripts/dependency_check.py
+
+# Every file names its licence.
+licences:
+	@reuse lint -q
 
 test: check
 

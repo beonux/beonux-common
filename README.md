@@ -358,6 +358,8 @@ Report vulnerabilities according to [`SECURITY.md`](SECURITY.md).
 
 - [Architecture](docs/ARCHITECTURE.md): how the parts fit together
 - [Threat model](docs/THREAT_MODEL.md): what they protect against, and what not
+- [Plan](docs/IMPLEMENTATION-PLAN.md): what is done and what is left
+- [Packaging](docs/PACKAGING.md): what a distribution needs to know
 - [Development](DEVELOPMENT.md): the commands
 - [Contributing](CONTRIBUTING.md) and [support](SUPPORT.md)
 - [Changelog](CHANGELOG.md)
