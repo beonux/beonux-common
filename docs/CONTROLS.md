@@ -46,6 +46,7 @@ A window that is not written in Rust follows the same numbers.
 | Round button in a bar | the symbol, 21 | 44 by 44 | circle | none | none | none |
 | Round button on a page | 34 | 44 by 44 | circle | raised, or accent | 1, edge | none |
 | Large round button | 89 | 89 | circle | raised, or accent | 1, edge | 18, or a symbol of 29 |
+| Play, on a page that only plays | 55 | 55 | circle | accent | none | a symbol of 21 |
 | Field | 34 high | 44 high | 8 | raised | 1, edge | 13 |
 | Choice | 34 high | 44 high | 8 | raised | 1, edge | 13, weight 500 |
 | Switch | 42 by 26 | 68 by 52 | round ends | raised, or accent | 1, edge | none |
