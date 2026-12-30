@@ -19,7 +19,6 @@ while read -r program; do programs+=(--object "$program"); done \
 "$tools/llvm-profdata" merge --sparse "$reports"/*.profraw -o "$reports/all.profdata"
 common=("${programs[@]:1}" --instr-profile "$reports/all.profdata" --ignore-filename-regex '/tests/|/rustc[-/]|/\.cargo/')
 "$tools/llvm-cov" report "${common[@]}"
-# For packages that were chosen, such as look, the regions are only named.
-"$tools/llvm-cov" export "${common[@]}" | python3 -I scripts/missed_regions.py || (($#))
+"$tools/llvm-cov" export "${common[@]}" | python3 -I scripts/missed_regions.py
 "$tools/llvm-cov" show "${common[@]}" --show-line-counts-or-regions=false |
   awk '/^\/.*:$/ { file = $0 } /^ *[0-9]+\| *0\|/ { print file, $0; missed = 1 } END { exit missed }'

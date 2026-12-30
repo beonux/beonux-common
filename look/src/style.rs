@@ -19,7 +19,7 @@ pub fn sheet(dark: bool, own: &str) -> String {
 /// The setting that says whether the desktop is dark, if this desktop has it.
 fn scheme() -> Option<gio::Settings> {
     const ID: &str = "org.gnome.desktop.interface";
-    let schema = gio::SettingsSchemaSource::default()?.lookup(ID, true)?;
+    let schema = gio::SettingsSchemaSource::default().and_then(|source| source.lookup(ID, true))?;
     schema.has_key("color-scheme").then(|| gio::Settings::new(ID))
 }
 
