@@ -173,7 +173,7 @@ There is no comparison yet: nobody has measured beonux-common against another pr
 | Hand over a picture of 3840 x 2160, with one copy on each side | about 3 ms | Ryzen AI 9 HX 370 |
 | A film of 3840 x 2160 at 60 pictures per second, on the graphics card | 1.0 ms of processor time per picture in the locked process, 1.9 ms in the window | Ryzen AI 9 HX 370 |
 
-The first three were measured on 29 December 2026. `cargo bench` measures the hand-over and the lock on your computer.
+The first three were measured on 29 December 2026. `make bench` measures the hand-over, the lock and the fields on your computer.
 
 ---
 
@@ -317,7 +317,7 @@ There are no settings and no files to edit. An app names what its locked process
 
 [DEVELOPMENT.md](DEVELOPMENT.md) lists each command and what it needs.
 
-`make check` runs the lint and the tests. `core/tests/lock.rs` tries every row of its table twice: free, where it must work, and locked in. `core/tests/handover.rs` hands 300 pieces and a jump from a locked process to a window, and sends rubbish. `core/tests/card.rs` does the same with buffers from `/dev/udmabuf`, and says so when your computer does not let you use that. With the kernel module `vgem` it also tries a graphics card that never finishes a picture: the window waits as long as it allows, 20 ms in the test, and goes on with the next one. `make fuzz` sends random bytes to the words and the rules of the hand-over, and to the reader of the fields. `cargo bench` measures the hand-over and the lock. `make look` tries the controls in a real GTK on a screen that nobody sees. `make coverage` names each line and region that no test reaches, in the locked process too, and fails if there is one.
+`make check` runs the lint and the tests. `core/tests/lock.rs` tries every row of its table twice: free, where it must work, and locked in. `core/tests/handover.rs` hands 300 pieces and a jump from a locked process to a window, and sends rubbish. `core/tests/card.rs` does the same with buffers from `/dev/udmabuf`, and says so when your computer does not let you use that. With the kernel module `vgem` it also tries a graphics card that never finishes a picture: the window waits as long as it allows, 20 ms in the test, and goes on with the next one. `make fuzz` sends random bytes to the words and the rules of the hand-over, and to the reader of the fields. `make bench` measures the hand-over, the lock and the fields, `make bench-look` the controls, and both fail when one part is slower than its limit. `make look` tries the controls in a real GTK on a screen that nobody sees. `make coverage` names each line and region that no test reaches, in the locked process too, and fails if there is one.
 
 ### What is proved
 

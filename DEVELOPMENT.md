@@ -9,12 +9,12 @@
 | `make licences` | Every file names its licence | reuse |
 | `make look` | Lint and tests of the controls, on a screen that nobody sees | Linux, GTK 4.16 or later, xvfb |
 | `make coverage` | Names each line and region that no test reaches, and fails if there is one | Linux, and the llvm-tools of Rust |
+| `make bench` | Measures the hand-over, the lock and the fields, and fails when one is slower than its limit | Linux |
+| `make bench-look` | The same for the controls | as `make look` |
 | `make seeds` | Replays every kept input through its fuzz target | a C++ compiler |
 | `make fuzz` | Sends random bytes to the words and rules of the hand-over and to the fields | cargo-fuzz, nightly Rust |
 | `make lean` | Checks the proofs about the rules | the Lean toolchain in `proofs/lean-toolchain` |
 | `make anneal` | Checks what is proved about the compiled Rust | cargo-anneal, as in [ci.yml](.github/workflows/ci.yml) |
-
-`cargo bench` measures the hand-over and the lock.
 
 `pre-commit install --hook-type pre-commit --hook-type pre-push` runs `make pages` before each commit and `make check` before each push. An editor that knows containers opens `.devcontainer`, which has all that these commands need except Lean, Anneal and the fuzzer.
 

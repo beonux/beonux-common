@@ -2,6 +2,7 @@
 
 ## [0.0.1] - Unreleased
 
+- A limit for how long each part may take, also for the controls, and CI stops at one that is slower.
 - Controls: one page says how every button, field, list and menu of Beonux looks and behaves, and which one to take
   (`docs/CONTROLS.md`). `look` has each of them: buttons with words, large round buttons, fields, choices, switches, lines of
   settings, lists, the sidebar and the tabs. The user found that the windows of Beonux were not consistent.

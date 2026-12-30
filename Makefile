@@ -1,4 +1,4 @@
-.PHONY: check pages licences look test seeds fuzz coverage lean anneal
+.PHONY: check pages licences look bench bench-look test seeds fuzz coverage lean anneal
 
 # The lock works on Linux only. On a Mac this checks the filter alone.
 check: seeds pages
@@ -28,6 +28,15 @@ look:
 	@mkdir -p target/schemas && glib-compile-schemas --strict --targetdir=target/schemas look/tests/schemas
 	@GDK_BACKEND=x11 GSK_RENDERER=cairo GSETTINGS_BACKEND=memory GTK_A11Y=none \
 		GSETTINGS_SCHEMA_DIR=$(CURDIR)/target/schemas xvfb-run -a bash scripts/coverage.sh -p beonux-look
+
+# How long each part takes. One that is slower than its limit stops it.
+bench:
+	@cargo bench --locked -p beonux-common
+
+# The same for the controls, on a screen that nobody sees.
+bench-look:
+	@GDK_BACKEND=x11 GSK_RENDERER=cairo GSETTINGS_BACKEND=memory GTK_A11Y=none \
+		xvfb-run -a cargo bench --locked -p beonux-look --bench waiting
 
 # Every kept input once through its fuzz target, with normal Rust and a C++ compiler.
 seeds:
