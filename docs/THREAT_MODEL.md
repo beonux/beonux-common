@@ -1,0 +1,38 @@
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+
+# Threat model (beonux-common)
+
+## What is protected
+
+A person opens a film, a song or a document that somebody sent. The file may be made to take over the program that reads it. Then it must not reach the person's other files, the network or other programs, and must not take over the window.
+
+The border runs between the reading process and the window. [Figure 1 of the architecture](ARCHITECTURE.md) shows it. **After it has read the first byte, the reading process counts as hostile.**
+
+## Threats
+
+| # | Threat | What stops it | Shown by |
+| :--- | :--- | :--- | :--- |
+| T1 | It reads, writes or removes the person's files | Landlock allows only the named folders and devices | each way tried free and locked in, [lock.rs](../core/tests/lock.rs) |
+| T2 | It sends something over the network | The calls are refused | the same test |
+| T3 | It starts a program, or types into a terminal | The calls are refused | the same test; `no_new_process` in [Filter.lean](../proofs/CommonProofs/Lock/Filter.lean); `nothing_types_into_a_terminal` in [filter.rs](../core/src/filter.rs) |
+| T4 | It uses another numbering of the calls to get around the filter | Any other numbering is refused | `another_set_of_calls_is_no_way_around` in [filter.rs](../core/src/filter.rs) |
+| T5 | It uses a file that the window left open | All files are closed that were not named | [lock.rs](../core/tests/lock.rs) |
+| T6 | A thread that began before the lock stays free | `lock` fails when there is a second thread | [lock.rs](../core/src/lock.rs) |
+| T7 | Wrong numbers make the window read beside the memory | Each number is checked before the memory is touched | `piece_is_right`, `card_is_right` and `points_are_inside` in [Handover](../proofs/CommonProofs/Handover); `rubbish` in [handover.rs](../core/tests/handover.rs) and [card.rs](../core/tests/card.rs) |
+| T8 | It floods the window with messages of no use | 256 of them in a row end the hand-over | `no_flood` in [Desk.lean](../proofs/CommonProofs/Handover/Desk.lean) |
+| T9 | It changes a piece while the window reads it | The numbers are not in the memory, so the picture is wrong and nothing more | [handover.rs](../core/src/handover.rs) |
+| T10 | A picture on the graphics card is never finished | The window waits for a set time and goes on | [card.rs](../core/tests/card.rs), with the kernel module `vgem` |
+| T11 | A package from outside brings something bad | `core` and `texts` use none; `cargo deny` checks those of `look` | [Cargo.lock](../Cargo.lock), [deny.toml](../deny.toml) |
+
+## What is not stopped
+
+- **The processor and the memory.** A locked process may use as much of both as Linux gives it. The app has to end it.
+- **The graphics chip.** An app may name it as a device. Then a process that was taken over can keep it busy, and can reach faults in its driver.
+- **Linux itself.** A fault in the kernel is a way out.
+- **The rules an app gives.** A folder that an app names can be read. The lock cannot tell that it should not have been named.
+- **An older Linux.** Landlock 3 came with Linux 6.2. On an older one `lock` fails, and the app opens no file.
+- **The Landlock rules are tested, not proved.** The proofs cover the filter of the calls.
+
+## Reports
+
+A way past the lock or past the checks of the window is a vulnerability. [SECURITY.md](../SECURITY.md) says how to report it in private.
