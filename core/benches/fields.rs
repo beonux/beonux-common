@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! What it costs to write and to read the list of a film with 64 sounds.
-#![allow(missing_docs)]
+
+#![deny(unsafe_code)]
+#![warn(missing_docs)]
 
 use std::hint::black_box;
 use std::time::{Duration, Instant};

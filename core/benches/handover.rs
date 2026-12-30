@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! What it costs to hand over a 4K picture and a piece of sound.
-#![allow(missing_docs)]
+
+#![deny(unsafe_code)]
+#![warn(missing_docs)]
 
 #[cfg(target_os = "linux")]
 #[path = "../tests/support/buffer.rs"]

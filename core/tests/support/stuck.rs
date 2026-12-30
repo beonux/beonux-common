@@ -2,6 +2,8 @@
 //! A buffer that its graphics card is still writing to, for as long as the test wants.
 //!
 //! It comes from `vgem`, a graphics card that exists only inside Linux.
+// Calls to the kernel that no safe function offers: one of the named exceptions.
+#![allow(unsafe_code)]
 
 use std::ffi::{c_int, c_ulong};
 use std::fs::{File, canonicalize, read_dir};

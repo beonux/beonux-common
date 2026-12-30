@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Shows the shared controls, to look at them: `cargo run -p beonux-look --example show`.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use beonux_look::{button, menu, style};
 use gtk::prelude::*;
 use gtk::{Orientation, glib};

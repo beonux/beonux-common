@@ -4,6 +4,8 @@
 //! A window opens a film, a song or a PDF, and hands it over as an open file. The process
 //! that reads it calls [`lock`] first. From then on it can use what it already holds, read
 //! the folders that were named, and nothing else. There is no way back.
+// Calls to the kernel that no safe function offers: one of the named exceptions.
+#![allow(unsafe_code)]
 
 use std::ffi::{c_int, c_long, c_ulong};
 use std::fs::{File, OpenOptions};

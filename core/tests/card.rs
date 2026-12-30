@@ -4,7 +4,9 @@
 //!
 //! The buffers come from `/dev/udmabuf`, so no graphics card is needed. Like `handover.rs`
 //! this program runs itself once as the locked process.
-#![cfg_attr(not(target_os = "linux"), allow(missing_docs))]
+
+#![deny(unsafe_code)]
+#![warn(missing_docs)]
 
 #[cfg(target_os = "linux")]
 mod support {

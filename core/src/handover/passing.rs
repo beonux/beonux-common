@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Buffers of the graphics card on their way from one process to the other.
+// Calls to the kernel that no safe function offers: one of the named exceptions.
+#![allow(unsafe_code)]
 
 use std::ffi::{c_int, c_long, c_short, c_uint, c_ulong, c_void};
 use std::fs::File;

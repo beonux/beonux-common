@@ -3,7 +3,9 @@
 //!
 //! This program has no test harness, as that starts threads. It runs itself once for each
 //! try: first free, where the try must work, then locked in.
-#![cfg_attr(not(target_os = "linux"), allow(missing_docs))]
+
+#![deny(unsafe_code)]
+#![warn(missing_docs)]
 
 #[cfg(target_os = "linux")]
 fn main() {
@@ -14,6 +16,8 @@ fn main() {
 fn main() {}
 
 #[cfg(target_os = "linux")]
+// Calls to the kernel that no safe function offers: one of the named exceptions.
+#[allow(unsafe_code)]
 mod linux {
     use std::fs::{self, File, OpenOptions};
     use std::io::{Read, Result, Seek, Write};

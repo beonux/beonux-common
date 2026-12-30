@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! What it costs to lock a process in, and what each call costs from then on.
-#![allow(missing_docs)]
+
+#![deny(unsafe_code)]
+#![warn(missing_docs)]
 
 #[cfg(not(target_os = "linux"))]
 fn main() {}
