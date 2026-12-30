@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "feat/*", "night/*"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # The numbers of the system calls differ, so both processors run every try.
+    name: Lint and test (${{ matrix.system }})
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 10
+    env:
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: ${{ github.workspace }}/scripts/run_test.sh
+      CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER: ${{ github.workspace }}/scripts/run_test.sh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: A graphics card that exists only inside Linux, for one test
+        run: |
+          sudo modprobe vgem ||
+            { sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)" && sudo modprobe vgem; } ||
+            echo "::warning::no vgem here, so one test is left out"
+      - run: make check
+      - name: Every line is reached by a test
+        run: |
+          rustup component add llvm-tools
+          make coverage
+      - name: Test with the oldest Rust that Cargo.toml promises
+        run: |
+          oldest=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)
+          rustup toolchain install "$oldest" --profile minimal
+          cargo "+$oldest" test --locked --target-dir "$RUNNER_TEMP/oldest"
+
+  # GTK reads our style sheet from version 4.16 on, which the system above does not have.
+  look:
+    name: Controls in a window
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install GTK
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libgtk-4-dev
+      - run: rustup component add llvm-tools clippy
+      - run: make look
+
+  # What is proved about the compiled Rust, checked by Anneal. The first
+  # command brings its own compiler and Lean, both of a fixed version.
+  anneal:
+    name: make anneal
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cargo install --locked cargo-anneal --version =0.2.0-alpha.19
+      - run: cargo anneal setup
+      - run: make anneal

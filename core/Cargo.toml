@@ -1,0 +1,35 @@
+[package]
+name = "beonux-common"
+description = "What the Beonux apps share and what needs no window"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[[test]]
+name = "lock"
+harness = false
+
+[[test]]
+name = "handover"
+harness = false
+
+[[test]]
+name = "card"
+harness = false
+
+[[bench]]
+name = "handover"
+harness = false
+
+[[bench]]
+name = "lock"
+harness = false
+
+[[bench]]
+name = "fields"
+harness = false

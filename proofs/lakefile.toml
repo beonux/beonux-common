@@ -1,0 +1,6 @@
+name = "common_proofs"
+version = "0.0.1"
+defaultTargets = ["CommonProofs"]
+
+[[lean_lib]]
+name = "CommonProofs"
