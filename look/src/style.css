@@ -36,7 +36,6 @@ menubutton.bee > button, menubutton.bee > button:hover, menubutton.bee > button:
   border: none; border-radius: 13px; box-shadow: none;
   background: none; color: var(--bx-text);
 }
-menubutton.bee > button > image { -gtk-icon-size: 21px; }
 menubutton.bee > button:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -2px; }
 /* The app darkens the picture behind it. */
 menubutton.bee.over > button { color: #FFFFFF; }

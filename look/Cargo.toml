@@ -15,7 +15,7 @@ keywords = ["gtk", "gtk4", "theme", "widgets", "desktop"]
 categories = ["gui"]
 
 [dependencies]
-gtk = { package = "gtk4", version = "=0.11.5", features = ["v4_12"] }
+gtk = { package = "gtk4", version = "=0.11.5", features = ["v4_14"] }
 
 [lints]
 workspace = true

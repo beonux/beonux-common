@@ -7,8 +7,11 @@
 use gtk::accessible::Property;
 use gtk::prelude::*;
 
-/// The Beonux symbol, in the colour of the text beside it.
-const LOGO: &str = "start-here-symbolic";
+/// The Beonux symbol on a ground of 16 by 16. It is drawn here and not taken from the icons of the desktop, where the
+/// same name gives the mark of whoever made them.
+const LOGO: &str = include_str!("logo.path");
+/// The width and the height at which it is drawn.
+const LOGO_SIZE: i32 = 21;
 
 /// A button that does something. `symbol` is the name of an icon.
 #[must_use]
@@ -33,7 +36,7 @@ pub fn toggle(symbol: &str, name: &str) -> gtk::ToggleButton {
 #[must_use]
 pub fn menu(name: &str, popover: &impl IsA<gtk::Popover>) -> gtk::MenuButton {
     let button = gtk::MenuButton::builder()
-        .icon_name(LOGO)
+        .child(&logo())
         .tooltip_text(name)
         .popover(popover)
         .primary(true)
@@ -43,6 +46,27 @@ pub fn menu(name: &str, popover: &impl IsA<gtk::Popover>) -> gtk::MenuButton {
         .build();
     button.update_property(&[Property::Label(name)]);
     button
+}
+
+/// The symbol, in the colour of the text of its button.
+fn logo() -> gtk::DrawingArea {
+    let logo = gtk::DrawingArea::builder()
+        .content_width(LOGO_SIZE)
+        .content_height(LOGO_SIZE)
+        .valign(gtk::Align::Center)
+        .halign(gtk::Align::Center)
+        .build();
+    let path = gtk::gsk::Path::parse(LOGO.trim()).expect("the drawing is a path, as a test shows");
+    logo.set_draw_func(move |logo, pen, width, height| {
+        let colour = logo.color();
+        let [red, green, blue, alpha] = [colour.red(), colour.green(), colour.blue(), colour.alpha()].map(f64::from);
+        pen.scale(f64::from(width) / 16.0, f64::from(height) / 16.0);
+        pen.set_source_rgba(red, green, blue, alpha);
+        path.to_cairo(pen);
+        // A pen that failed has nothing to draw on, and GTK says so itself.
+        let _ = pen.fill();
+    });
+    logo
 }
 
 fn dress(button: &impl IsA<gtk::Button>, symbol: &str, name: &str) {

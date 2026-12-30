@@ -86,6 +86,43 @@ fn names() {
     assert_eq!(seen(&play), as_text("media-playback-pause-symbolic", "Pause"));
 }
 
+/// The first drawing in a part of the window.
+fn drawing(part: &gtk::Widget) -> Option<gtk::DrawingArea> {
+    let mut parts = std::iter::successors(part.first_child(), WidgetExt::next_sibling);
+    part.clone()
+        .downcast()
+        .ok()
+        .or_else(|| parts.find_map(|part| drawing(&part)))
+}
+
+/// The b itself is on the screen, whatever icons the desktop has: its stem and its bowl, and nothing inside.
+fn drawn(button: &gtk::Widget) {
+    let logo = drawing(button).expect("a drawing, not an icon");
+    let work = gtk::glib::MainContext::default();
+    while logo.width() == 0 || work.pending() {
+        work.iteration(false);
+    }
+    let picture = gtk::gdk::prelude::PaintableExt::current_image(&gtk::WidgetPaintable::new(Some(&logo)));
+    let sheet = gtk::Snapshot::new();
+    picture.snapshot(&sheet, 21.0, 21.0);
+    let node = sheet.to_node().expect("something is drawn");
+    let sheet = button.native().unwrap().renderer().unwrap().render_texture(node, None);
+    assert_eq!((sheet.width(), sheet.height()), (21, 21));
+    let mut signs = vec![0; 21 * 21 * 4];
+    sheet.download(&mut signs, 21 * 4);
+    let ink = |x: usize, y: usize| signs[(y * 21 + x) * 4 + 3];
+    assert_eq!(
+        [ink(4, 5), ink(4, 13), ink(16, 13), ink(10, 19)],
+        [255; 4],
+        "stem and bowl"
+    );
+    assert_eq!(
+        [ink(10, 13), ink(16, 3), ink(0, 0)],
+        [0; 3],
+        "nothing inside or beside it"
+    );
+}
+
 fn bee() {
     let popover = gtk::Popover::builder().child(&gtk::Label::new(Some("About"))).build();
     let bee = button::menu("Menu", &popover);
@@ -104,6 +141,7 @@ fn bee() {
         "it looks the same while the menu is open"
     );
     bee.popdown();
+    drawn(&inner);
     bee.add_css_class("over");
     assert_eq!(inner.color().to_string(), "rgb(255,255,255)");
     window.destroy();

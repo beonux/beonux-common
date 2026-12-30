@@ -2,6 +2,8 @@
 
 ## [0.0.1] - Unreleased
 
+- The button that opens the menu of an app draws the Beonux symbol itself. It asked the icons of the desktop for it before, and
+  with those of GNOME the foot of GNOME stood there. Found by beonux-terminal.
 - The crate says what crates.io shows: its page, its words and its place. Nothing is published yet.
 - The lock: a process that reads a file of a stranger gives up all other files, the network and other programs first.
 - The lock also refuses what Landlock does not cover: changing rights, owner, times and notes of a file, letters and signals to other programs, shared memory, and every call that is newer than its list.
