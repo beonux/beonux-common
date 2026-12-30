@@ -6,6 +6,12 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+documentation = "https://docs.rs/beonux-texts"
+readme = "../README.md"
+keywords = ["i18n", "translation", "localization", "desktop"]
+categories = ["internationalization", "localization"]
 
 [lints]
 workspace = true
