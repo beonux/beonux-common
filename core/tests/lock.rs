@@ -130,6 +130,19 @@ mod linux {
             // SAFETY: only numbers are passed, and this order of `fcntl` takes one more.
             answered(unsafe { fcntl(one.as_raw_fd(), 8, parent) }.into())
         }),
+        ("give an order to the file system", |_| {
+            let mut marks = [0_u64; 2];
+            // SAFETY: this order writes the marks of the file, fewer bytes than `marks` has.
+            answered(unsafe { ioctl(FILM, 0x8008_6601, marks.as_mut_ptr()) }.into())
+        }),
+        ("lock the open file", |_| {
+            // SAFETY: only numbers are passed. The order takes a lock that others can share.
+            answered(unsafe { flock(FILM, 1) }.into())
+        }),
+        ("have writers wait for the open file", |_| {
+            // SAFETY: only numbers are passed, and this order of `fcntl` takes one more.
+            answered(unsafe { fcntl(FILM, 1024, 0) }.into())
+        }),
         ("send a signal to another program", |_| {
             // SAFETY: only numbers are passed, and the signal 0 only asks if it may be sent.
             answered(unsafe { kill(std::os::unix::process::parent_id() as i32, 0) }.into())
@@ -156,6 +169,8 @@ mod linux {
         fn getxattr(place: *const c_char, name: *const c_char, into: *mut c_void, bytes: usize) -> isize;
         fn inotify_init1(how: i32) -> i32;
         fn inotify_add_watch(watch: i32, place: *const c_char, what: u32) -> i32;
+        fn ioctl(file: i32, order: u64, ...) -> i32;
+        fn flock(file: i32, how: i32) -> i32;
         fn fcntl(file: i32, order: i32, ...) -> i32;
         fn shmget(number: i32, bytes: usize, how: i32) -> i32;
         fn shmctl(memory: i32, order: i32, about: *mut c_void) -> i32;

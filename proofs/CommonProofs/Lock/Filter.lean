@@ -15,6 +15,7 @@ inductive Do where
   | equal (yes no : Nat)
   | atLeast (yes no : Nat)
   | hasBit (yes no : Nat)
+  | mask
   | answer
 
 structure Step where
@@ -44,6 +45,7 @@ def run : List Step → Nat → Nat → Call → Option Nat
   | ⟨.equal yes no, v⟩ :: rest, 0, held, c => run rest (if held = v then yes else no) held c
   | ⟨.atLeast yes no, v⟩ :: rest, 0, held, c => run rest (if v ≤ held then yes else no) held c
   | ⟨.hasBit yes no, v⟩ :: rest, 0, held, c => run rest (if held &&& v = 0 then no else yes) held c
+  | ⟨.mask, v⟩ :: rest, 0, held, c => run rest 0 (held &&& v) c
   | ⟨.answer, v⟩ :: _, 0, _, _ => some v
 
 /-- One kind of processor. -/
@@ -66,8 +68,10 @@ def clone3 : Nat := 435
 def thread : Nat := 0x00010000
 def newer : Nat := 463
 def letters : Nat := 2
-def orders : List Nat := [0x5412, 0x541c, 0x8901, 0x8902, 0x40086602, 0x401c5820]
-def signals : List Nat := [8, 10, 15]
+def orders : List Nat := [0x5412, 0x541c, 0x8901, 0x8902]
+def letter : Nat := 0xff00
+def fileSystems : List Nat := [0x6600, 0x5800, 0x7600, 0x9400]
+def onFiles : List Nat := [6, 7, 8, 10, 15, 37, 38, 1024, 1026, 1036, 1038, 1040]
 
 def twice (first : Option Nat) (rest : List Step) : List Step :=
   match first with
@@ -87,8 +91,9 @@ def ofItself : List Nat → List Step → List Step
   | number :: more, rest => onlyWith number 0 (ofItself more rest)
 
 /-- `all_but` -/
-def allBut (call : Nat) (orders : List Nat) (rest : List Step) : List Step :=
-  ⟨.equal 0 (2 * orders.length + 2), call⟩ :: ⟨.load, 24⟩ :: table orders (⟨.answer, allow⟩ :: rest)
+def allBut (call : Nat) (orders letters : List Nat) (rest : List Step) : List Step :=
+  ⟨.equal 0 (2 * (orders.length + letters.length) + 3), call⟩ :: ⟨.load, 24⟩ ::
+    table orders (⟨.mask, letter⟩ :: table letters (⟨.answer, allow⟩ :: rest))
 
 def onlyThread (clone : Nat) (rest : List Step) : List Step :=
   ⟨.equal 0 4, clone⟩ :: ⟨.load, 16⟩ :: ⟨.hasBit 0 1, thread⟩ :: ⟨.answer, allow⟩ :: ⟨.answer, refuse⟩ :: rest
@@ -100,7 +105,7 @@ def onlyStream (socketpair : Nat) (rest : List Step) : List Step :=
 def last (m : Machine) (me : Nat) : List Step :=
   ⟨.equal 0 1, clone3⟩ :: ⟨.answer, absent⟩ ::
     onlyThread m.clone (onlyStream m.socketpair (onlyWith m.tgkill me (ofItself m.ofItself
-      (allBut m.fcntl signals (allBut m.ioctl orders [⟨.answer, allow⟩])))))
+      (allBut m.fcntl onFiles [] (allBut m.ioctl orders fileSystems [⟨.answer, allow⟩])))))
 
 /-- `program` -/
 def program (m : Machine) (me : Nat) : List Step :=
@@ -114,8 +119,9 @@ def expectedLast (m : Machine) (me : Nat) (c : Call) : Nat :=
   else if c.number = m.socketpair then (if c.second &&& letters = 0 ∧ c.first = 1 then allow else refuse)
   else if c.number = m.tgkill then (if c.first = me then allow else refuse)
   else if c.number ∈ m.ofItself then (if c.first = 0 then allow else refuse)
-  else if c.number = m.fcntl then (if c.second ∈ signals then refuse else allow)
-  else if c.number = m.ioctl then (if c.second ∈ orders then refuse else allow)
+  else if c.number = m.fcntl then (if c.second ∈ onFiles ∨ c.second &&& letter ∈ ([] : List Nat) then refuse else allow)
+  else if c.number = m.ioctl then
+    (if c.second ∈ orders ∨ c.second &&& letter ∈ fileSystems then refuse else allow)
   else allow
 
 /-- The answer a person would write down for a call. -/
@@ -160,14 +166,22 @@ theorem run_of_itself (numbers : List Nat) (rest : List Step) (c : Call) :
     rw [ofItself, run_only_with, ih]
     by_cases same : c.number = number <;> simp [same]
 
-theorem run_all_but (call : Nat) (orders : List Nat) (rest : List Step) (c : Call) :
-    run (allBut call orders rest) 0 c.number c =
-      if c.number = call then some (if c.second ∈ orders then refuse else allow) else run rest 0 c.number c := by
+theorem run_all_but (call : Nat) (orders letters : List Nat) (rest : List Step) (c : Call) :
+    run (allBut call orders letters rest) 0 c.number c =
+      if c.number = call then
+        some (if c.second ∈ orders ∨ c.second &&& letter ∈ letters then refuse else allow)
+      else run rest 0 c.number c := by
   by_cases a : c.number = call
-  · by_cases b : c.second ∈ orders <;> simp [allBut, run, run_table, Call.at, a, b]
-  · have over := skip_table orders (⟨.answer, allow⟩ :: rest) 1 c.number c
-    simp only [allBut, run, a, ite_false]
-    simpa [run] using over
+  · by_cases b : c.second ∈ orders <;> by_cases d : c.second &&& letter ∈ letters <;>
+      simp [allBut, run, run_table, Call.at, a, b, d]
+  · have first := skip_table orders (⟨.mask, letter⟩ :: table letters (⟨.answer, allow⟩ :: rest))
+      (2 * letters.length + 2) c.number c
+    have second := skip_table letters (⟨.answer, allow⟩ :: rest) 1 c.number c
+    have sum : 2 * (orders.length + letters.length) + 3 =
+        (2 * orders.length + (2 * letters.length + 2)) + 1 := by omega
+    simp only [allBut, run, a, ite_false, sum]
+    rw [first]
+    simpa [run] using second
 
 theorem run_only_thread (clone : Nat) (rest : List Step) (c : Call) :
     run (onlyThread clone rest) 0 c.number c =
@@ -249,6 +263,18 @@ theorem no_letters (m : Machine) (me : Nat) (c : Call) (h : c.number = m.socketp
   rw [every_call_is_answered]
   unfold expected expectedLast
   simp only [h, t, other, false_and, ite_false, ite_true]
+  repeat' split
+  all_goals decide
+
+/-- No file system gets an order, so no file changes for ever. -/
+theorem no_order_to_a_file_system (m : Machine) (me : Nat) (c : Call) (h : c.number = m.ioctl)
+    (other : m.ioctl ∉ [m.clone, m.socketpair, m.tgkill, m.fcntl] ++ m.ofItself)
+    (t : c.second &&& letter ∈ fileSystems) : run (program m me) 0 0 c ≠ some allow := by
+  simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false, not_or] at other
+  obtain ⟨⟨a, b, d, e⟩, f⟩ := other
+  rw [every_call_is_answered]
+  unfold expected expectedLast
+  simp only [h, t, a, b, d, e, f, or_true, ite_false, ite_true]
   repeat' split
   all_goals decide
 
