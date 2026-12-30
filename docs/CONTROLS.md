@@ -19,7 +19,7 @@ A window that is not written in Rust follows the same numbers.
 8. **A press shows at once.** Every control looks different while it is pressed.
 9. **Return and Escape.** Return does the main thing and Escape leaves. The main button is the last one in its row.
 10. **Waiting has a place.** A control that takes a while says so where it stands. It keeps its width, and nothing beside it jumps.
-11. **No window buttons.** A window of Beonux draws no buttons for closing or for its size, and nobody draws them for it. Each window has one small handle at the middle of its top edge, always in sight, and it offers what a person can do with the window in plain words: see [Windows](#windows). The middle of the top edge stays free.
+11. **No window buttons.** A window of Beonux draws no buttons for closing or for its size, and nobody draws them for it. Each window has one small handle at the middle of its top edge, and it offers what a person can do with the window in plain words: see [Windows](#windows). The middle of the top edge stays free.
 
 ## Which one
 
@@ -129,11 +129,12 @@ No state is told by a colour alone: a line, a ground or a word changes with it.
 
 A person does not have to know a key or a gesture to move, hide or close a window.
 
-- The handle is a bar of 55 by 5 at the middle of the top edge, and it is always in sight. It has the colour of an edge, and the accent when the pointer is over it. It hears a press in 144 by 21, and a finger in 144 by 44.
-- Point at it, or tap it, and it opens to a row of words: "Width", "Keep in view", "Hide", "Close". Each one shows its key, so that a person can learn it there. Escape or a press beside it closes the row.
-- "Width" goes through half, 0.618 and all of the screen. "Keep in view" lifts the window above the others, and then the word is "Put back". "Hide" puts it away: its symbol in the dock brings it back.
+- The handle is a bar of 55 by 5 at the middle of the top edge, and it is in sight all the time, not only when the pointer comes near. Only a window that fills the screen, one narrower than 144, and the view of all windows have none. It has the colour of an edge, and the accent when the pointer is over it. It hears a press in 144 by 21, and a finger in 144 by 44.
+- Point at it, or tap it, and it opens to a row of words: "Width", "Keep in view", "Hide", "Close". Each one shows its key, so that a person can learn it there. Escape, a press beside it or typing in the window closes the row.
+- "Width" goes through half, 0.618 and all of the screen. "Keep in view" holds the window in its place while the others scroll, and then the word is "Let it scroll". A window that floats has "Put back" in their place. "Hide" puts it away: its symbol in the dock brings it back.
 - Drag the handle to move the window.
-- "Close" comes last, as what takes away stands apart, and it asks when something is not saved.
+- "Close" comes last. An app with something unsaved may ask before it goes.
+- The first window that a new person opens shows the row by itself, once.
 - The same four can be reached with Super + Alt and F, P, Y or W, and "Close" is also in the menu of the b.
 - An app has nothing to do for it but one thing: it leaves 36 free at the middle of its top edge.
 
