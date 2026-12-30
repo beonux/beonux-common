@@ -65,7 +65,7 @@ mod linux {
         }
         let start = Instant::now();
         for _ in 0..1000 {
-            black_box((program(&X86_64), program(&AARCH64)));
+            black_box((program(&X86_64, 1), program(&AARCH64, 1)));
         }
         let lists = start.elapsed().as_nanos() / 1000;
         let [taken, free, held] = runs.map(|mut all| {

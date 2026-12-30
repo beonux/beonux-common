@@ -334,7 +334,8 @@ There are no settings and no files to edit. An app names what its locked process
 And [one](proofs/CommonProofs/Lock/Filter.lean) about a model of the filter for system calls, for any table of refused calls and any number a program can pass:
 
 - Every call gets the answer that is written down for it, and there always is one.
-- A call of the table never gets through, and `clone` starts no new process.
+- A call of the table never gets through, nor does one that Linux added after the last one that was looked at.
+- `clone` starts no new process, no socket is made that sends letters to any address, and no signal goes to another process.
 
 The rules for files (Landlock) are kept by Linux and are tested, not proved.
 

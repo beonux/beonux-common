@@ -3,7 +3,7 @@
 
 use std::io::{Error, Result};
 use std::os::fd::{AsFd, BorrowedFd, OwnedFd};
-use std::os::unix::net::UnixDatagram;
+use std::os::unix::net::UnixStream;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -23,7 +23,7 @@ struct Opened {
 /// The buffers that came, each at its number.
 #[derive(Debug)]
 pub(super) struct Buffers {
-    socket: UnixDatagram,
+    socket: UnixStream,
     opened: [Option<Arc<Opened>>; MOST as usize],
 }
 
@@ -50,7 +50,7 @@ impl Window {
     ///
     /// When Linux has no open file left.
     pub fn open_cards(&mut self) -> Result<OwnedFd> {
-        let (socket, theirs) = UnixDatagram::pair()?;
+        let (socket, theirs) = UnixStream::pair()?;
         self.shared.desk().open_cards();
         self.buffers = Some(Buffers {
             socket,

@@ -27,7 +27,7 @@ mod linux {
     use std::fs::File;
     use std::io::{ErrorKind, Write};
     use std::os::fd::{AsFd, AsRawFd, OwnedFd, RawFd};
-    use std::os::unix::net::{UnixDatagram, UnixStream};
+    use std::os::unix::net::UnixStream;
     use std::process::Command;
     use std::sync::mpsc::{Receiver, Sender, channel};
     use std::thread;
@@ -221,7 +221,7 @@ mod linux {
         assert_eq!(show(&mut both.cards, 0, &card, &one, 1), Shown::Sent);
         assert_eq!(heard(&mut both.window).1, 1);
         for most in [0, 32, 255] {
-            let (socket, _other) = UnixDatagram::pair().unwrap();
+            let (socket, _other) = UnixStream::pair().unwrap();
             let refused = both.reader.cards(socket.into(), most).unwrap_err();
             assert_eq!(refused.kind(), ErrorKind::InvalidInput);
         }

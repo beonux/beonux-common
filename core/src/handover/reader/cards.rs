@@ -7,7 +7,7 @@ use std::fs::File;
 use std::io::{Error, ErrorKind, Result, Seek, SeekFrom};
 use std::os::fd::{BorrowedFd, OwnedFd};
 use std::os::unix::fs::MetadataExt;
-use std::os::unix::net::UnixDatagram;
+use std::os::unix::net::UnixStream;
 use std::sync::{Arc, PoisonError};
 
 use super::super::card::Card;
@@ -58,7 +58,7 @@ pub enum Shown {
 #[derive(Debug)]
 pub struct Cards {
     common: Arc<Common>,
-    socket: UnixDatagram,
+    socket: UnixStream,
     /// How many buffers the window may have at the same time.
     most: u8,
     /// Which buffer each number stands for: the number that Linux gave it, and its picture.
