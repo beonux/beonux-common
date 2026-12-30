@@ -134,7 +134,7 @@ switch > image { color: transparent; -gtk-icon-size: 1px; }
 .sheet > .line + .line { border-top: 1px solid var(--bx-rim); }
 
 /* A list of things has lines between them, and the name of its part above. */
-.part { padding: 21px 0 8px; font-family: "Beonux Display", "Beonux Sans"; font-size: 18px; font-weight: 700; }
+.part { padding: 21px 0 8px; font-size: 18px; font-weight: 700; }
 .row { min-height: 34px; padding: 5px 0; border-bottom: 1px solid var(--bx-rim); }
 .part + .row, .part + box > .row:first-child { border-top: 1px solid var(--bx-rim); }
 

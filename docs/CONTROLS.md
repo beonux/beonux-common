@@ -55,6 +55,8 @@ A window that is not written in Rust follows the same numbers.
 | Way in the sidebar | 34 high | 44 high | 8 | none, or accent | none | 13, weight 500 |
 | Tab | 55 high | 55 high | 29 | none, or accent | none | 11, weight 600 |
 
+On a web page a control is 44 high to see, too: no window around it gives the finger room.
+
 The distances are steps of the golden ratio: 1, 2, 3, 5, 8, 13, 21, 34, 55 and 89. The names of the
 colours are those of [`look/src/colours.rs`](../look/src/colours.rs), where a test holds words at 7 to 1
 and the edge of a control at 3 to 1, in light and in dark.

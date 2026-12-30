@@ -263,7 +263,7 @@ mod tests {
         assert_eq!(known("fcntl"), Some(machine.fcntl));
         assert_eq!(known("ioctl"), Some(machine.ioctl));
         // The last call that somebody has looked at; older headers do not have it yet.
-        assert!(known("mseal").is_none_or(|last| last + 1 == filter::NEWER));
+        assert_eq!(known("mseal").unwrap_or(filter::NEWER - 1) + 1, filter::NEWER);
         assert_eq!(known("seccomp").map(c_long::from), Some(seccomp));
         assert_eq!(known("close_range").map(c_long::from), Some(CLOSE_RANGE));
         assert_eq!(known("landlock_create_ruleset").map(c_long::from), Some(CREATE_RULESET));

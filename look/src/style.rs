@@ -76,6 +76,18 @@ mod tests {
     }
 
     #[test]
+    fn the_display_font_is_never_small() {
+        let is_large = |rule: &str| ["29px", "34px", "55px", "89px"].iter().any(|size| rule.contains(size));
+        let small = |sheet: &str| {
+            sheet
+                .split('}')
+                .any(|rule| rule.contains("Beonux Display") && !is_large(rule))
+        };
+        assert!(!small(SHARED), "in small words the arms of its x fall apart");
+        assert!(small(".part { font-family: \"Beonux Display\"; font-size: 18px; }"));
+    }
+
+    #[test]
     fn a_class_can_choose_its_font_and_has_only_ours() {
         assert!(!SHARED.contains(".beonux *"), "it would outrank a class");
         for line in SHARED.lines().filter(|line| line.contains("font-family")) {
