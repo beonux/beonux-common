@@ -10,6 +10,9 @@ edition = "2024"
 rust-version = "1.85"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/beonux/beonux-common"
+homepage = "https://beonux.com"
+# All crates of the family go to crates.io together, by the maintainer. Until that day nothing can go by mistake.
+publish = false
 
 [workspace.lints.rust]
 missing_docs = "deny"

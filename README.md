@@ -1,12 +1,181 @@
 <!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
 
-# beonux-common
+<p align="center">
+  <img src="https://cloudcdn.pro/beonux-icons/v1/logos/beonux-icons.svg" alt="Beonux b logo" width="128" />
+</p>
 
-The code that the Beonux apps share, in Rust. It runs on other Linux desktops too.
+<h1 align="center">beonux-common</h1>
 
-**In preparation.** Five parts are ready to be tried: the lock, the hand-over, the fields, the texts and the look.
+<p align="center">
+  The code that the Beonux apps share, in Rust. It runs on other Linux desktops too. In preparation.
+</p>
 
-## The lock
+<p align="center">
+  <a href="https://github.com/beonux/beonux-common/actions"><img src="https://img.shields.io/github/actions/workflow/status/beonux/beonux-common/ci.yml?style=for-the-badge&amp;logo=github" alt="Build" height="28" /></a>
+  <a href="https://github.com/beonux/beonux-common/tree/main"><img src="https://img.shields.io/badge/source-v0.0.1-fc8d62?style=for-the-badge&amp;logo=github" alt="Source v0.0.1" height="28" /></a>
+  <a href="DEVELOPMENT.md"><img src="https://img.shields.io/badge/docs-guide-4349C8?style=for-the-badge&amp;labelColor=555555&amp;logo=readthedocs" alt="Docs" height="28" /></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/beonux/beonux-common"><img src="https://img.shields.io/ossf-scorecard/github.com/beonux/beonux-common?style=for-the-badge&amp;label=OpenSSF%20Scorecard&amp;logo=openssf" alt="OpenSSF Scorecard" height="28" /></a>
+  <a href="https://www.bestpractices.dev/projects/19061"><img src="https://img.shields.io/cii/percentage/19061?style=for-the-badge&amp;label=OpenSSF%20Best%20Practices&amp;logo=openssf" alt="OpenSSF Best Practices" height="28" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg?style=for-the-badge" alt="License: MIT OR Apache-2.0" height="28" /></a>
+  <a href="#requirements"><img src="https://img.shields.io/badge/Rust-1.85-93450a.svg?style=for-the-badge&amp;logo=rust" alt="Rust 1.85 or later" height="28" /></a>
+</p>
+
+<p align="center">
+  There is no demo: this is code for apps, and has no window of its own.
+</p>
+
+---
+
+## Contents
+
+**Getting started**
+
+- [Install](#install)
+- [Requirements](#requirements)
+- [Quick Start](#quick-start)
+
+**The beonux-common ecosystem**
+
+- [The beonux-common ecosystem](#the-beonux-common-ecosystem)
+
+**Reference**
+
+- [Capabilities at a glance](#capabilities-at-a-glance)
+- [Ecosystem comparison](#ecosystem-comparison)
+- [Benchmarks](#benchmarks)
+- [Features](#features)
+- [Configuration](#configuration)
+- [Examples](#examples)
+
+**Operational**
+
+- [When not to use beonux-common](#when-not-to-use-beonux-common)
+- [Development](#development)
+- [Security](#security)
+- [Documentation](#documentation)
+- [Stability guarantees](#stability-guarantees)
+- [License](#license)
+
+---
+
+## Install
+
+**In preparation.** Five parts are ready to be tried: the lock, the hand-over, the fields, the texts and the look. They are not on crates.io yet. Name the repository in the `Cargo.toml` of your app:
+
+```toml
+[dependencies]
+beonux-common = { git = "https://github.com/beonux/beonux-common", branch = "feat/v0.0.1" }
+```
+
+`beonux-texts` and `beonux-look` are crates of their own in the same repository.
+
+---
+
+## Requirements
+
+| Part | Needs |
+| :--- | :--- |
+| The lock and the hand-over | Linux 6.2 or later on a 64-bit Intel, AMD or Arm processor, and Rust 1.85 |
+| Fields and texts | Rust 1.85 |
+| Look | GTK 4.16 or later and Rust 1.92 |
+
+`beonux-common` and `beonux-texts` need no other package.
+
+---
+
+## Quick Start
+
+Some things are neither pictures nor sound: the title of a film, or the list of its sounds. `fields` puts numbers and texts one after another into bytes for the hand-over, or for a file of the app, and takes them apart again.
+
+```rust
+use beonux_common::fields::{Reader, Writer};
+
+let mut writer = Writer::default();
+writer.add_number(2);
+writer.add_text("Commentary", 200); // at most 200 bytes, up to a whole letter
+let bytes = writer.bytes();
+
+let mut reader = Reader::new(&bytes);
+assert_eq!(reader.number(), Some(2));
+assert_eq!(reader.text(200), Some("Commentary"));
+assert!(reader.is_over());
+```
+
+The bytes may come from a stranger. The reader gives a number or a text that lies inside them, or nothing. What a number means, and whether it can be, is up to the app.
+
+---
+
+## The beonux-common ecosystem
+
+Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, or read the [USB guide](https://github.com/beonux/beonux-core/blob/main/docs/LIVE-ISO.md) to try it on your computer.
+
+| Component | Purpose | Use case |
+| :--- | :--- | :--- |
+| [beonux.github.io](https://github.com/beonux/beonux.github.io) | The website, beonux.com. | Discover |
+| [beonux-wiki](https://github.com/beonux/beonux-wiki) | The handbook, from the first start to troubleshooting. | Discover |
+| [beonux-typography](https://github.com/beonux/beonux-typography) | How Beonux uses type, as a website in English and French. | Discover |
+| [beonux-core](https://github.com/beonux/beonux-core) | The system image, its installer and its image tests. | Install |
+| [beonux-mac](https://github.com/beonux/beonux-mac) | A Mac app that puts Beonux beside macOS. In preparation. | Install |
+| [beonux-iso](https://github.com/beonux/beonux-iso) | The earlier builder of a live USB key. Archived: beonux-core does this now. | Install |
+| [beonux-calamares](https://github.com/beonux/beonux-calamares) | The earlier graphical installer. Archived: beonux-core does this now. | Install |
+| [beonux-shell](https://github.com/beonux/beonux-shell) | The top bar, dock, launcher, control centre and lock screen. | Desktop |
+| [beonux-makiniri](https://github.com/beonux/beonux-makiniri) | The window manager of Beonux, and a Mac app with the same layout. | Desktop |
+| [beonux-settings](https://github.com/beonux/beonux-settings) | System Settings, one app for every setting. | Desktop |
+| [beonux-ai](https://github.com/beonux/beonux-ai) | The offline assistant, off until you turn it on. | Desktop |
+| [beonux-fonts](https://github.com/beonux/beonux-fonts) | Beonux Sans, its terminal cut, and fonts for other languages. | Desktop |
+| [beonux-icons](https://github.com/beonux/beonux-icons) | The icons, for light and dark. | Desktop |
+| [beonux-wallpapers](https://github.com/beonux/beonux-wallpapers) | The wallpapers, each for light and dark. | Desktop |
+| [beonux-plymouth](https://github.com/beonux/beonux-plymouth) | The picture while the computer starts. | Desktop |
+| [beonux-common](https://github.com/beonux/beonux-common) | The code that the Beonux apps share. In preparation. | Apps |
+| [beonux-preview](https://github.com/beonux/beonux-preview) | Pictures and PDF files. In preparation. | Apps |
+| [beonux-video](https://github.com/beonux/beonux-video) | Video Player. In preparation. | Apps |
+| [beonux-music](https://github.com/beonux/beonux-music) | Audio Player. In preparation. | Apps |
+| [beonux-qr](https://github.com/beonux/beonux-qr) | QR codes, as a Rust library. | System |
+| [beonux-passkey](https://github.com/beonux/beonux-passkey) | Passkeys kept on the computer. In preparation. | System |
+| [beonux-decisions](https://github.com/beonux/beonux-decisions) | The rules for updates and for going back, with their proofs. | System |
+| [beonux-upgrade](https://github.com/beonux/beonux-upgrade) | Updates: look for one, try it, keep it or go back. | Maintenance |
+| [beonux-recovery](https://github.com/beonux/beonux-recovery) | Tools that repair a computer that does not start. | Maintenance |
+| [beonux-press](https://github.com/beonux/beonux-press) | Pictures, artwork and facts for reviewers. | Project |
+| [beonux-i18n](https://github.com/beonux/beonux-i18n) | The words of every translation, their style rules and one check. | Project |
+| [.github](https://github.com/beonux/.github) | The page of the organisation and the rules of the community. | Project |
+
+---
+
+## Capabilities at a glance
+
+| Area | Capability | Status |
+| :--- | :--- | :--- |
+| Lock | A process that reads the file of a stranger gives up all other files, the network and other programs first | Ready to be tried |
+| Hand-over | Finished pictures, sound and other bytes go to the window through a shared memory | Ready to be tried |
+| Graphics card | The window shows a picture where the decoder left it, without a copy | Ready to be tried, on the computers named under [Benchmarks](#benchmarks) and [Features](#features) |
+| Fields | Numbers and texts one after another in bytes | Ready to be tried |
+| Texts | An app in English, with a table for French | Ready to be tried |
+| Look | Colours, type and buttons for a window, in light and dark | Ready to be tried |
+
+---
+
+## Ecosystem comparison
+
+There is no comparison yet: nobody has measured beonux-common against another project. The [architecture](docs/ARCHITECTURE.md) says which parts of Linux it uses directly.
+
+---
+
+## Benchmarks
+
+| Scenario | Result | Environment |
+| :--- | ---: | :--- |
+| Lock a process | 0.17 ms | Virtual machine on an Apple computer |
+| A short read, locked in | 196 ns, instead of 178 ns without the lock | The same |
+| Hand over a picture of 3840 x 2160, with one copy on each side | about 3 ms | Ryzen AI 9 HX 370 |
+| A film of 3840 x 2160 at 60 pictures per second, on the graphics card | 1.0 ms of processor time per picture in the locked process, 1.9 ms in the window | Ryzen AI 9 HX 370 |
+
+The first three were measured on 29 December 2026. `cargo bench` measures the hand-over and the lock on your computer.
+
+---
+
+## Features
+
+### The lock
 
 Preview, Video Player and Audio Player open files that come from strangers. The window opens such a file and hands it to a second process, and that process locks itself in before it reads the first byte. A damaged file can then stop that process, but it finds no files, no network and no other program.
 
@@ -41,7 +210,7 @@ What GStreamer needs to play a film behind this lock, tried on one AMD computer 
 
 Limits: a thread of the process may still use all the memory and the processor, and an open file that is handed over can be used in full.
 
-## The hand-over
+### The hand-over
 
 The locked process has no way to the screen or the speakers. It writes finished pictures, sound and other bytes, such as the words under a film, into a memory that it shares with the window, and the window shows and plays them.
 
@@ -69,10 +238,6 @@ One hand-over carries the pictures and the sound of a film. The window holds a p
 
 Every piece, bytes too, needs a place that the window has given back, so the window sets the pace. The window never reads a number from the shared memory. In the locked process one thread must always listen to the orders of the window, as they bring the places back.
 
-In a virtual machine on an Apple computer, 29 December 2026, locking a process took 0.17 ms, and a short read then took 196 ns instead of 178 ns.
-
-On a Ryzen AI 9 HX 370, the same day, a picture of 3840 x 2160 took about 3 ms, with one copy on each side.
-
 ### Pictures on the graphics card
 
 A decoder on the graphics card writes into a few buffers there, again and again. They can go to the window as they are, without a copy:
@@ -94,29 +259,7 @@ The window hears `Event::Card`. It asks `is_ready` with a limit, draws from the 
 
 Limits: only the graphics driver knows where the card has packed something, so it must check that itself. A decoder that was taken over can also keep the graphics card busy, as it needs the card for its work.
 
-A film of 3840 x 2160 at 60 pictures per second took 1.0 ms of processor time per picture in the locked process and 1.9 ms in the window, on the same Ryzen AI 9 HX 370.
-
-## Fields
-
-Some things are neither pictures nor sound: the title of a film, or the list of its sounds. `fields` puts numbers and texts one after another into bytes for the hand-over, or for a file of the app, and takes them apart again.
-
-```rust
-use beonux_common::fields::{Reader, Writer};
-
-let mut writer = Writer::default();
-writer.add_number(2);
-writer.add_text("Commentary", 200); // at most 200 bytes, up to a whole letter
-let bytes = writer.bytes();
-
-let mut reader = Reader::new(&bytes);
-assert_eq!(reader.number(), Some(2));
-assert_eq!(reader.text(200), Some("Commentary"));
-assert!(reader.is_over());
-```
-
-The bytes may come from a stranger. The reader gives a number or a text that lies inside them, or nothing. What a number means, and whether it can be, is up to the app.
-
-## Texts
+### Texts
 
 `texts` is a crate of its own, without any package. An app is written in English and brings a table with one text in each line. A text that is not in the table stays English.
 
@@ -125,7 +268,7 @@ let language = beonux_texts::Language::chosen("Page {} of {} = Page {} sur {}");
 language.say("Page 3 of 12"); // "Page 3 sur 12" for a person who chose French
 ```
 
-## Look
+### Look
 
 `look` is the crate for windows. It needs GTK 4.16 or later and Rust 1.92, and the locked process of an app never loads it.
 
@@ -135,11 +278,43 @@ let play = beonux_look::button::round("media-playback-start-symbolic", "Play");
 beonux_look::button::lay_over(&play); // on a dark plate, for a place over a film
 ```
 
-A window with the class `beonux` gets our colours and type and follows the desktop between light and dark. Text reaches 7 to 1 on every ground, and a button with a plate reaches it over any picture. A round button is 44 by 44 points and tells its name to a screen reader. `cargo run -p beonux-look --example show` shows them all.
+A window with the class `beonux` gets our colours and type and follows the desktop between light and dark. Text reaches 7 to 1 on every ground, and a button with a plate reaches it over any picture. A round button is 44 by 44 points and tells its name to a screen reader. `menu::of` puts the menu of an app behind the Beonux symbol. `cargo run -p beonux-look --example show` shows them all.
 
-## Checks
+---
+
+## Configuration
+
+There are no settings and no files to edit. An app names what its locked process may use in `Rules`: the open files it keeps, the folders it reads and the devices it uses. [The lock](#the-lock) shows how.
+
+---
+
+## Examples
+
+| Example | What it shows |
+| :--- | :--- |
+| [look/examples/show.rs](look/examples/show.rs) | Every control: `cargo run -p beonux-look --example show` |
+| [core/tests/lock.rs](core/tests/lock.rs) | Each thing that a locked process may and may not do |
+| [core/tests/handover.rs](core/tests/handover.rs) | A locked process and its window, from the first picture to the end |
+
+[beonux-preview](https://github.com/beonux/beonux-preview) is a whole app that uses the lock and the hand-over.
+
+---
+
+## When not to use beonux-common
+
+- **On an older Linux, on Windows or on a Mac.** The lock needs Linux 6.2 or later. On an older one `lock` says no, and the app must not read the file.
+- **To limit how much a process uses.** A locked process may use as much memory and processor as Linux gives it.
+- **Where nothing may change.** This is in preparation, and names can still change.
+
+---
+
+## Development
+
+[DEVELOPMENT.md](DEVELOPMENT.md) lists each command and what it needs.
 
 `make check` runs the lint and the tests. `core/tests/lock.rs` tries every row of its table twice: free, where it must work, and locked in. `core/tests/handover.rs` hands 300 pieces and a jump from a locked process to a window, and sends rubbish. `core/tests/card.rs` does the same with buffers from `/dev/udmabuf`, and says so when your computer does not let you use that. With the kernel module `vgem` it also tries a graphics card that never finishes a picture: the window waits as long as it allows, 20 ms in the test, and goes on with the next one. `make fuzz` sends random bytes to the words and the rules of the hand-over, and to the reader of the fields. `cargo bench` measures the hand-over and the lock. `make look` tries the controls in a real GTK on a screen that nobody sees. `make coverage` names each line that no test reaches, in the locked process too.
+
+### What is proved
 
 `make lean` checks [proofs](proofs/CommonProofs/Handover/) about a model of the hand-over, written by hand from the code:
 
@@ -168,38 +343,31 @@ The rules for files (Landlock) are kept by Linux and are tested, not proved.
 - For each of the 32 cases, the window takes a piece only when it fits, when the locked process had the place, and when its turn is not over and its time does not go back.
 - For all lengths, a text is read only when it lies inside the bytes and is no longer than the app allows.
 
-## The beonux-common ecosystem
+---
 
-Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, or read the [USB guide](https://github.com/beonux/beonux-core/blob/main/docs/LIVE-ISO.md) to try it on your computer.
+## Security
 
-| Component | Purpose | Use case |
-| :--- | :--- | :--- |
-| [beonux.github.io](https://github.com/beonux/beonux.github.io) | The website, beonux.com. | Discover |
-| [beonux-wiki](https://github.com/beonux/beonux-wiki) | The handbook, from the first start to troubleshooting. | Discover |
-| [beonux-typography](https://github.com/beonux/beonux-typography) | How Beonux uses type, as a website in English and French. | Discover |
-| [beonux-core](https://github.com/beonux/beonux-core) | The system image, its installer and its image tests. | Install |
-| [beonux-iso](https://github.com/beonux/beonux-iso) | The earlier builder of a live USB key. beonux-core replaces it. | Install |
-| [beonux-calamares](https://github.com/beonux/beonux-calamares) | The earlier graphical installer. beonux-core replaces it. | Install |
-| [beonux-shell](https://github.com/beonux/beonux-shell) | The top bar, dock, launcher, control centre and lock screen. | Desktop |
-| [beonux-makiniri](https://github.com/beonux/beonux-makiniri) | The window manager of Beonux, and a Mac app with the same layout. | Desktop |
-| [beonux-settings](https://github.com/beonux/beonux-settings) | System Settings, one app for every setting. | Desktop |
-| [beonux-ai](https://github.com/beonux/beonux-ai) | The offline assistant, off until you turn it on. | Desktop |
-| [beonux-fonts](https://github.com/beonux/beonux-fonts) | Beonux Sans, its terminal cut, and fonts for other languages. | Desktop |
-| [beonux-icons](https://github.com/beonux/beonux-icons) | The icons, for light and dark. | Desktop |
-| [beonux-wallpapers](https://github.com/beonux/beonux-wallpapers) | The wallpapers, each for light and dark. | Desktop |
-| [beonux-plymouth](https://github.com/beonux/beonux-plymouth) | The picture while the computer starts. | Desktop |
-| [beonux-common](https://github.com/beonux/beonux-common) | The code that the Beonux apps share. In preparation. | Apps |
-| [beonux-preview](https://github.com/beonux/beonux-preview) | Pictures and PDF files. In preparation. | Apps |
-| [beonux-video](https://github.com/beonux/beonux-video) | Video Player. In preparation. | Apps |
-| [beonux-music](https://github.com/beonux/beonux-music) | Audio Player. In preparation. | Apps |
-| [beonux-qr](https://github.com/beonux/beonux-qr) | QR codes, as a Rust library. | System |
-| [beonux-passkey](https://github.com/beonux/beonux-passkey) | Passkeys kept on the computer. In preparation. | System |
-| [beonux-decisions](https://github.com/beonux/beonux-decisions) | The rules for updates and for going back, with their proofs. | System |
-| [beonux-upgrade](https://github.com/beonux/beonux-upgrade) | Updates: look for one, try it, keep it or go back. | Maintenance |
-| [beonux-recovery](https://github.com/beonux/beonux-recovery) | Tools that repair a computer that does not start. | Maintenance |
-| [beonux-press](https://github.com/beonux/beonux-press) | Pictures, artwork and facts for reviewers. | Project |
-| [beonux-i18n](https://github.com/beonux/beonux-i18n) | The words of every translation, their style rules and one check. | Project |
-| [.github](https://github.com/beonux/.github) | The page of the organisation and the rules of the community. | Project |
+The lock and the hand-over exist so that a damaged or hostile file reaches nothing but the process that reads it. The [threat model](docs/THREAT_MODEL.md) names each threat, what stops it, and what is not stopped: a fault in Linux itself, for one.
+
+Report vulnerabilities according to [`SECURITY.md`](SECURITY.md).
+
+---
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md): how the parts fit together
+- [Threat model](docs/THREAT_MODEL.md): what they protect against, and what not
+- [Development](DEVELOPMENT.md): the commands
+- [Contributing](CONTRIBUTING.md) and [support](SUPPORT.md)
+- [Changelog](CHANGELOG.md)
+
+---
+
+## Stability guarantees
+
+This is `0.0.1`, before its first release. Names and rules may change before `1.0.0`, and the [changelog](CHANGELOG.md) says how. An app should name one commit, as Preview does, and move on when it is ready.
+
+---
 
 ## License
 

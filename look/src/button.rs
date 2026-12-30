@@ -7,6 +7,9 @@
 use gtk::accessible::Property;
 use gtk::prelude::*;
 
+/// The Beonux symbol, in the colour of the text beside it.
+const LOGO: &str = "start-here-symbolic";
+
 /// A button that does something. `symbol` is the name of an icon.
 #[must_use]
 pub fn round(symbol: &str, name: &str) -> gtk::Button {
@@ -20,6 +23,25 @@ pub fn round(symbol: &str, name: &str) -> gtk::Button {
 pub fn toggle(symbol: &str, name: &str) -> gtk::ToggleButton {
     let button = gtk::ToggleButton::new();
     dress(&button, symbol, name);
+    button
+}
+
+/// The Beonux symbol at the top left of a window, which opens the menu of the app. So does F10.
+///
+/// It is bare: no tile and no ground. Where it lies on a picture, darken the picture behind it and
+/// add the class `over`, which makes it white.
+#[must_use]
+pub fn menu(name: &str, popover: &impl IsA<gtk::Popover>) -> gtk::MenuButton {
+    let button = gtk::MenuButton::builder()
+        .icon_name(LOGO)
+        .tooltip_text(name)
+        .popover(popover)
+        .primary(true)
+        .css_classes(["bee"])
+        .valign(gtk::Align::Center)
+        .halign(gtk::Align::Center)
+        .build();
+    button.update_property(&[Property::Label(name)]);
     button
 }
 
