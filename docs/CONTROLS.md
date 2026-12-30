@@ -7,7 +7,7 @@ A person who has learned one Beonux window knows them all. That is the whole pur
 The code is in [`look/`](../look): an app takes the control from there and does not draw its own.
 A window that is not written in Rust follows the same numbers.
 
-## Ten rules
+## Eleven rules
 
 1. **One main button.** A page or a question has one button with the accent at the most: what most people do next. It is never the one that takes something away.
 2. **Chosen means accent.** What is chosen or on has the accent as its ground, in a sidebar, in tabs, in a list and in a switch. Nothing else has it, apart from the main button.
@@ -19,6 +19,7 @@ A window that is not written in Rust follows the same numbers.
 8. **A press shows at once.** Every control looks different while it is pressed.
 9. **Return and Escape.** Return does the main thing and Escape leaves. The main button is the last one in its row.
 10. **Waiting has a place.** A control that takes a while says so where it stands. It keeps its width, and nothing beside it jumps.
+11. **No window buttons.** A window of Beonux draws no buttons for closing or for its size, and nobody draws them for it. The line around a window says how the work in it stands, the pill at the middle of its top edge offers what fits, and "Close" is in the menu of the b. The middle of the top edge stays free.
 
 ## Which one
 
@@ -92,6 +93,7 @@ No state is told by a colour alone: a line, a ground or a word changes with it.
 - The button shows what is chosen now, and a small arrow says that there is more.
 - The list opens at the button and shows the chosen one with the accent.
 - One is always chosen. "None" is a choice with that name.
+- A list with more than nine lines scrolls, and it opens at the chosen one.
 - A choice works at once. There is no button to confirm it.
 
 ## Switches
@@ -111,7 +113,7 @@ No state is told by a colour alone: a line, a ground or a word changes with it.
 
 - A wide window has them in a sidebar at the left, and a narrow one has tabs at its lower edge, near the thumb. Both have the same symbols, names and order.
 - A sidebar can show a number at the right of a name.
-- The bar at the top has the b at its left, then the title, and at most three things to do at its right. Its middle stays free for the handle of the window.
+- The bar at the top has the b at its left, then the title, and at most three things to do at its right.
 
 ## In code
 
@@ -121,7 +123,7 @@ No state is told by a colour alone: a line, a ground or a word changes with it.
 | Round button | `button::round(symbol, name)`, then `ground`, `enlarge` | `round`, `solid`, `accent`, `large` |
 | Toggle | `button::toggle(symbol, name)` | `round` |
 | Field | `field::field(hint, name)`, `search`, `refuse` | `field`, `wrong` |
-| Choice | `choice::Choice::new(name, names, chosen, heard)` | `choice` |
+| Choice | `choice::Choice::new(name, names, chosen, heard)`, then `widen` to fill its place | `choice` |
 | Switch | `gtk::Switch` | none |
 | Lines | `row::sheet()`, `row::line(name, control)` | `sheet`, `line` |
 | Lists | `row::part(name)` | `part`, `row` |

@@ -223,6 +223,7 @@ fn main() {
             all.append(&stage);
             let window = gtk::Window::builder()
                 .css_classes(["beonux"])
+                .decorated(false)
                 .child(&all)
                 .resizable(false)
                 .build();

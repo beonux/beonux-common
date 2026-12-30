@@ -59,6 +59,8 @@ popover.lines > contents {
   padding: 5px; border: 1px solid var(--bx-edge); border-radius: 13px;
   background: var(--bx-card); color: var(--bx-text); font-family: "Beonux Sans"; font-size: 13px;
 }
+popover.lines scrollbar { background: none; border: none; }
+popover.lines scrollbar slider { min-width: 5px; border-radius: 3px; background: var(--bx-edge); }
 popover.lines button {
   min-height: 34px; padding: 5px 13px; border: none; border-radius: 8px; box-shadow: none;
   background: none; color: var(--bx-text); font-weight: 400;

@@ -5,6 +5,8 @@
 - Controls: one page says how every button, field, list and menu of Beonux looks and behaves, and which one to take
   (`docs/CONTROLS.md`). `look` has each of them: buttons with words, large round buttons, fields, choices, switches, lines of
   settings, lists, the sidebar and the tabs. The user found that the windows of Beonux were not consistent.
+- A choice can fill its place, and a long list of choices scrolls and opens at the chosen one.
+- A rule for all windows: none has buttons for closing or for its size.
 - A button that is off has a thin whole line. It had a dashed one, which looked like a fault.
 - A colour for what takes something away, at 7 to 1 in both themes.
 - A symbol always has the colour of the words beside it, also a check mark that a theme draws in green.

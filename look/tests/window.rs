@@ -25,12 +25,14 @@ fn main() {
         assert_eq!(ink(), LIGHT_INK);
         return;
     }
-    let tries: [(&str, fn()); 12] = [
+    let tries: [(&str, fn()); 14] = [
         ("GTK understands every rule in both themes", every_rule),
         ("each round button has room for a finger", room_for_a_finger),
         ("a button has its name and a new one after a change", names),
         ("every control has room for a finger, on and off", every_control),
         ("a choice shows what a person chose and tells it once", chooses),
+        ("a wide choice has its name left and its arrow right", fills),
+        ("a long list scrolls to the chosen one", scrolls),
         (
             "a field that nobody understood is marked until the next letter",
             refuses,
@@ -158,6 +160,54 @@ fn every_control() {
     window.destroy();
 }
 
+/// A line of the list of a choice, which is inside a part that scrolls.
+fn line_of(choice: &Choice, at: usize) -> gtk::ToggleButton {
+    let scrolls = choice
+        .button
+        .popover()
+        .unwrap()
+        .child()
+        .and_downcast::<gtk::ScrolledWindow>();
+    let list = scrolls.unwrap().child().unwrap().first_child().unwrap();
+    let mut lines = std::iter::successors(list.first_child(), WidgetExt::next_sibling);
+    lines.nth(at).and_downcast().unwrap()
+}
+
+fn fills() {
+    let names = [1, 2, 3].map(|size| "A name that is long ".repeat(size));
+    let choice = Choice::new("Kind", &names, 2, drop);
+    let before = least(&choice.button)[0];
+    choice.widen();
+    let place = gtk::Box::builder().width_request(233).build();
+    place.append(&choice.button);
+    let window = window(&place);
+    assert!(least(&choice.button)[0] < 144 && before > 233, "it can be small");
+    let bounds = |part: &gtk::Widget| part.compute_bounds(&choice.button).unwrap();
+    let parts = choice.button.child().unwrap();
+    let [word, arrow] = [parts.first_child(), parts.last_child()].map(|part| bounds(&part.unwrap()));
+    assert!(word.x() < 34.0, "the name is at the left: {word:?}");
+    let room = choice.button.width() as f32 - arrow.x();
+    assert!(room < 34.0, "the arrow is at the right: {arrow:?}, {room}");
+    window.destroy();
+}
+
+fn scrolls() {
+    let names: Vec<_> = (1..=21).map(|number| format!("Number {number}")).collect();
+    let choice = Choice::new("Kind", &names, 18, drop);
+    let window = window(&choice.button);
+    choice.button.popup();
+    let popover = choice.button.popover().unwrap();
+    let list = popover.child().and_downcast::<gtk::ScrolledWindow>().unwrap();
+    let work = gtk::glib::MainContext::default();
+    // This never ends when the list does not go to the chosen line.
+    while list.vadjustment().value() < 34.0 * 11.0 {
+        work.iteration(true);
+    }
+    assert!(list.height() <= 34 * 11, "{} is too high", list.height());
+    assert!(line_of(&choice, 18).is_focus(), "the keyboard begins there");
+    window.destroy();
+}
+
 fn chooses() {
     let told = Rc::new(RefCell::new(Vec::new()));
     let hears = Rc::clone(&told);
@@ -178,8 +228,7 @@ fn chooses() {
     assert_eq!((choice.chosen(), shown()), (0, "Bell".into()));
     assert!(told.borrow().is_empty(), "the app itself hears nothing");
     choice.button.popup();
-    let last = choice.button.popover().unwrap().child().unwrap().last_child();
-    let last = last.and_downcast::<gtk::ToggleButton>().unwrap();
+    let last = line_of(&choice, 2);
     assert_eq!(least(&last)[1], 44, "a finger hits each line");
     for _ in 0..2 {
         last.emit_clicked();
