@@ -381,3 +381,5 @@ This is `0.0.1`, before its first release. Names and rules may change before `1.
 ## License
 
 [MIT or Apache 2.0](LICENSE), at your choice.
+
+This licence does not cover the Beonux symbol, the "b" in `look/src/logo.path`. It is a mark: copyright Sebastien Rousseau, [all rights reserved](LICENSES/LicenseRef-beonux-All-Rights-Reserved.txt). An app that is not a part of Beonux shows a symbol of its own.

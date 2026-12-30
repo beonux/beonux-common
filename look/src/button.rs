@@ -91,6 +91,8 @@ pub fn menu(name: &str, popover: &impl IsA<gtk::Popover>) -> gtk::MenuButton {
 }
 
 /// The Beonux symbol alone, `size` wide and high, in the colour of the text around it.
+///
+/// The licence of this crate does not cover the symbol. It is a mark, for apps of Beonux only.
 #[must_use]
 pub fn logo(size: i32) -> gtk::DrawingArea {
     let logo = gtk::DrawingArea::builder()

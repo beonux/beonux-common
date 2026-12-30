@@ -8,9 +8,3 @@ precedence = "closest"
 SPDX-FileCopyrightText = "2026 Sebastien Rousseau and Beonux contributors"
 SPDX-License-Identifier = "MIT OR Apache-2.0"
 
-# The Beonux symbol, from brand/logo/start-here-symbolic.svg of beonux-icons. It is a mark, not a part of the open code.
-[[annotations]]
-path = ["look/src/logo.path"]
-precedence = "override"
-SPDX-FileCopyrightText = "2026 Sebastien Rousseau"
-SPDX-License-Identifier = "LicenseRef-beonux-All-Rights-Reserved"
