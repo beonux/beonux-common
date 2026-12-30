@@ -105,11 +105,15 @@ impl Cards {
         keep: impl Any + Send,
         time: u64,
     ) -> Result<Shown> {
-        let mut opened = File::from(file.try_clone_to_owned()?);
-        if !card.fits(opened.seek(SeekFrom::End(0))?) {
+        let opened = file.try_clone_to_owned().map(File::from);
+        let (bytes, about) = opened.and_then(|mut file| {
+            file.seek(SeekFrom::End(0))
+                .and_then(|bytes| file.metadata().map(|about| (bytes, about)))
+        })?;
+        if !card.fits(bytes) {
             return Ok(Shown::Copy);
         }
-        let name = (opened.metadata()?.ino(), *card);
+        let name = (about.ino(), *card);
         let known = self
             .named
             .iter()

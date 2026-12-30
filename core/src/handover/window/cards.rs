@@ -76,9 +76,11 @@ impl Window {
             .buffers
             .as_ref()
             .and_then(|buffers| buffers.opened[usize::from(place)].clone());
-        let opened = opened.ok_or_else(|| Error::other(Wrong::Place))?;
         let shared = Arc::clone(&self.shared);
-        Ok(HeldCard { shared, place, opened })
+        opened
+            .map(|opened| HeldCard { shared, place, opened })
+            .ok_or(Wrong::Place)
+            .map_err(Error::other)
     }
 }
 

@@ -210,7 +210,23 @@ mod linux {
         MAY.iter().chain(MAY_NOT).copied()
     }
 
+    /// What the lock itself refuses. It may then be closed in half, so the process ends.
+    fn refused(number: usize) -> bool {
+        let strange = [Path::new("/dev/null/a file has nothing in it")];
+        let mut rules = Rules::default();
+        let mut open = Vec::new();
+        match number {
+            0 => rules.read = &strange,
+            1 => rules.devices = &strange,
+            _ => open.extend(std::iter::from_fn(|| File::open("/dev/null").ok())),
+        }
+        lock(&rules).is_err()
+    }
+
     fn attempt(how: &str, number: usize, home: &Path) -> ! {
+        if how == "refused" {
+            exit((!refused(number)).into());
+        }
         if how == "locked" {
             let rules = Rules {
                 keep: &[FILM, -1, 0],
@@ -259,6 +275,14 @@ mod linux {
                 seen.0,
                 seen.1
             );
+        }
+        for (number, name) in ["a strange folder", "a strange device", "no room for a file"]
+            .iter()
+            .enumerate()
+        {
+            let seen = run("refused", number);
+            wrong += usize::from(seen != Some(0));
+            println!("{} {name}: {seen:?}", if seen == Some(0) { "ok   " } else { "WRONG" });
         }
         let thread = std::thread::spawn(|| lock(&Rules::default()).is_err());
         let refused = thread.join().unwrap();

@@ -49,9 +49,9 @@ pub(super) fn sealed(bytes: usize) -> Result<OwnedFd> {
     let number = checked(unsafe { memfd_create(c"beonux-handover".as_ptr(), CLOSE_ON_START | ALLOW_SEALING) })?;
     // SAFETY: the kernel has just made this open file, and nobody else has it.
     let file = unsafe { File::from_raw_fd(number) };
-    file.set_len(bytes as u64)?;
     // SAFETY: only numbers are passed, and the file is open.
-    checked(unsafe { fcntl(file.as_raw_fd(), ADD_SEALS, FIXED) })?;
+    let seal = |()| checked(unsafe { fcntl(file.as_raw_fd(), ADD_SEALS, FIXED) });
+    file.set_len(bytes as u64).and_then(seal)?;
     Ok(file.into())
 }
 
@@ -74,7 +74,8 @@ unsafe impl Sync for Shared {}
 impl Shared {
     /// Map `bytes` of a file. The file must be as long, which [`sealed`] files stay for ever.
     pub(super) fn new(file: &OwnedFd, bytes: usize, write: bool) -> Result<Self> {
-        if File::from(file.try_clone()?).metadata()?.len() < bytes as u64 {
+        let about = file.try_clone().and_then(|file| File::from(file).metadata())?;
+        if about.len() < bytes as u64 {
             return Err(Error::other("the memory is shorter than it should be"));
         }
         let may = if write { READ | WRITE } else { READ };
@@ -123,11 +124,10 @@ pub fn hand(command: &mut Command, files: Vec<OwnedFd>) {
     let numbers: Vec<String> = files.iter().map(|file| file.as_raw_fd().to_string()).collect();
     command.env(NAME, numbers.join(","));
     let keep_open = move || {
-        for file in &files {
+        files.iter().try_for_each(|file| {
             // SAFETY: only numbers are passed, and the file is open.
-            checked(unsafe { fcntl(file.as_raw_fd(), SET_FLAGS, 0 as c_int) })?;
-        }
-        Ok(())
+            checked(unsafe { fcntl(file.as_raw_fd(), SET_FLAGS, 0 as c_int) }).map(drop)
+        })
     };
     // SAFETY: between the start and the new program this only calls fcntl, which is allowed there.
     unsafe { command.pre_exec(keep_open) };

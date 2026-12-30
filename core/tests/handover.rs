@@ -19,6 +19,7 @@ fn main() {}
 // Calls to the kernel that no safe function offers: one of the named exceptions.
 #[allow(unsafe_code)]
 mod linux {
+    use std::fs::File;
     use std::io::{ErrorKind, Write};
     use std::os::fd::{AsRawFd, OwnedFd, RawFd};
     use std::os::unix::net::UnixStream;
@@ -27,7 +28,7 @@ mod linux {
     use std::thread;
     use std::time::Duration;
 
-    use beonux_common::handover::words::{Order, Picture, Piece, Points, Samples, Sound, Word, Wrong};
+    use beonux_common::handover::words::{Buffer, Order, Picture, Piece, Points, Samples, Sound, Word, Wrong};
     use beonux_common::handover::{Event, Handover, Held, Orders, Reader, Window, hand, received};
     use beonux_common::lock::{Rules, lock};
 
@@ -53,8 +54,12 @@ mod linux {
     const DONE: u8 = 2;
 
     pub fn main() {
-        if std::env::args().nth(1).is_some() {
-            return locked_process();
+        match std::env::args().nth(1).as_deref() {
+            None => {}
+            Some("no room") => return no_room(),
+            Some("no memory") => return no_memory(),
+            Some("wrong files") => return assert!(received().is_err()),
+            Some(_) => return locked_process(),
         }
         let tries: &[(&str, fn())] = &[
             ("a locked process fills the window", two_processes),
@@ -69,6 +74,9 @@ mod linux {
             ("a window never waits for one that does not listen", deaf),
             ("a memory of an impossible size is refused", sizes),
             ("open files are taken once", taken_once),
+            ("files that nobody handed over are refused", wrong_files),
+            ("a buffer that does not come ends the film", no_buffer),
+            ("a process with no room for a file gets an error", limits),
         ];
         for (name, attempt) in tries {
             attempt();
@@ -354,6 +362,11 @@ mod linux {
         drop(socket);
         assert_eq!(window.hear().unwrap_err().kind(), ErrorKind::UnexpectedEof);
 
+        let (window, reader, listening) = pair();
+        let room = reader.room(0, 0).unwrap().unwrap();
+        drop((window, listening));
+        assert!(room.send(SOUND, 0).is_err(), "nobody takes the piece");
+
         let (window, reader, mut listening) = pair();
         let waiting = reader.clone();
         assert!((0..3).all(|number| send(&reader, 0, number)));
@@ -393,6 +406,8 @@ mod linux {
         }
         let both = Handover::new(1, 128).unwrap();
         assert!(Reader::new(both.files, 2, 128).is_err(), "the memory is shorter");
+        let both = Handover::new(1, 128).unwrap();
+        assert!(Reader::new(both.files, 0, 128).is_err(), "there is no place");
         // Linux has no room for this one in the addresses of a process.
         assert_eq!(Handover::new(1, 1 << 60).unwrap_err().kind(), ErrorKind::OutOfMemory);
         // The place for a picture of 16384 x 16384 with 10 bits costs nothing while it is empty.
@@ -402,5 +417,75 @@ mod linux {
     fn taken_once() {
         // Nobody handed anything to this process.
         assert!(received().is_err() && received().is_err());
+    }
+
+    fn wrong_files() {
+        for named in ["a film", "1000000"] {
+            let mut command = Command::new(std::env::current_exe().unwrap());
+            command.arg("wrong files").env("BEONUX_OPEN_FILES", named);
+            assert!(command.status().unwrap().success(), "{named}");
+        }
+    }
+
+    /// The window hears of a buffer, but the socket for buffers brings none.
+    fn no_buffer() {
+        // The picture may also be from before a jump, and then it goes straight back.
+        for turn in [0, 1] {
+            let (mut window, mut socket, _rest) = hostile();
+            drop(window.open_cards().unwrap());
+            (0..turn).for_each(|_| assert_eq!(window.remote().new_turn(JUMP, 0).unwrap(), 1));
+            let (place, time, buffer) = (0, 0, Buffer::New);
+            let word = Word::Card { place, time, buffer };
+            socket.write_all(&word.write(0)).unwrap();
+            let error = window.hear().unwrap_err();
+            assert_eq!(error.get_ref().unwrap().downcast_ref(), Some(&Wrong::Word));
+        }
+    }
+
+    /// Linux holds each of these processes to less than it needs.
+    fn limits() {
+        for (limit, how) in [
+            ("ulimit -n 64", "no room"),
+            ("trap '' XFSZ; ulimit -f 100000", "no memory"),
+        ] {
+            let mut shell = Command::new("sh");
+            shell.args(["-c", &format!("{limit}; exec \"$0\" \"$1\"")]);
+            shell.arg(std::env::current_exe().unwrap()).arg(how);
+            assert!(shell.status().unwrap().success(), "{how}");
+        }
+    }
+
+    /// No file may be so large, and so the memory cannot get its size.
+    fn no_memory() {
+        assert!(Handover::new(PLACES, SIZE).is_ok());
+        let error = Handover::new(PLACES, 1 << 30).unwrap_err();
+        assert_eq!(error.kind(), ErrorKind::FileTooLarge);
+    }
+
+    /// Whether it works with room for so many more open files.
+    fn works_with(free: usize, work: impl FnOnce() -> bool) -> bool {
+        let mut all: Vec<File> = std::iter::from_fn(|| File::open("/dev/null").ok()).collect();
+        all.truncate(all.len() - free);
+        work()
+    }
+
+    /// Each step that opens a file fails once, and nothing else goes wrong.
+    fn no_room() {
+        let window = |free| works_with(free, || Handover::new(PLACES, SIZE).is_ok());
+        let reader = |free| {
+            let files = Handover::new(PLACES, SIZE).unwrap().files;
+            works_with(free, || Reader::new(files, PLACES, SIZE).is_ok())
+        };
+        let cards = |free| {
+            let mut window = Handover::new(PLACES, SIZE).unwrap().window;
+            works_with(free, || window.open_cards().is_ok())
+        };
+        let least = |works: &dyn Fn(usize) -> bool| {
+            let all: Vec<bool> = (0..12).map(works).collect();
+            assert!(all.is_sorted() && all[11], "{all:?}");
+            all.iter().filter(|works| !**works).count()
+        };
+        // The memory, its second handle while it is measured, and two sockets with two ends.
+        assert_eq!((least(&window), least(&reader), least(&cards)), (6, 1, 2));
     }
 }

@@ -92,13 +92,18 @@ pub fn lock(rules: &Rules) -> Result<()> {
     if std::fs::read_dir("/proc/self/task")?.count() != 1 {
         return Err(Error::other("a second thread is running, and would stay free"));
     }
-    close_others(rules.keep)?;
+    close_others(rules.keep)
+        .and_then(|()| refuse_new_rights())
+        .and_then(|()| close_files(rules))
+        .and_then(|()| close_calls())
+}
+
+/// No program that this one starts can have more rights than it has itself.
+fn refuse_new_rights() -> Result<()> {
     let (on, none): (c_ulong, c_ulong) = (1, 0);
     // SAFETY: this order takes four numbers and touches no memory of ours.
     let answer = unsafe { prctl(NO_NEW_PRIVILEGES, on, none, none, none) };
-    checked(answer.into())?;
-    close_files(rules)?;
-    close_calls()
+    checked(answer.into()).map(drop)
 }
 
 /// Close every open file that is not named, so that none is left over from the window.
@@ -106,15 +111,16 @@ fn close_others(keep: &[RawFd]) -> Result<()> {
     let mut keep: Vec<u32> = keep.iter().filter_map(|&file| u32::try_from(file).ok()).collect();
     keep.sort_unstable();
     let mut from = 3;
-    for file in keep.into_iter().filter(|&file| file >= 3).chain([u32::MAX]) {
-        if from < file {
-            // SAFETY: only numbers are passed. Nothing else in this process uses the files:
-            // it has one thread, and the caller named those that it holds.
-            checked(unsafe { syscall(CLOSE_RANGE, from, file - 1, 0 as c_int) })?;
+    let mut kept = keep.into_iter().filter(|&file| file >= 3).chain([u32::MAX]);
+    kept.try_for_each(|file| {
+        let first = std::mem::replace(&mut from, file.saturating_add(1));
+        if first >= file {
+            return Ok(());
         }
-        from = file.saturating_add(1);
-    }
-    Ok(())
+        // SAFETY: only numbers are passed. Nothing else in this process uses the files:
+        // it has one thread, and the caller named those that it holds.
+        checked(unsafe { syscall(CLOSE_RANGE, first, file - 1, 0 as c_int) }).map(drop)
+    })
 }
 
 /// What the Landlock of this kernel can hold back, and how much of `Handled` it knows.
@@ -141,16 +147,23 @@ fn handled(version: c_long) -> Result<(Handled, usize)> {
 fn close_files(rules: &Rules) -> Result<()> {
     // SAFETY: with no address and the flag 1 the kernel only answers with its version.
     let version = unsafe { syscall(CREATE_RULESET, std::ptr::null::<Handled>(), 0_usize, 1 as c_int) };
-    let (all, size) = handled(version)?;
+    handled(version).and_then(|(all, size)| new_set(&all, size).and_then(|set| close_all_but(rules, &set, &all)))
+}
+
+/// An empty set of rules for all that is named.
+fn new_set(all: &Handled, size: usize) -> Result<File> {
     // SAFETY: `all` lives through the call, and `size` is never more than its size.
-    let number = checked(unsafe { syscall(CREATE_RULESET, &raw const all, size, 0 as c_int) })?;
+    let number = checked(unsafe { syscall(CREATE_RULESET, &raw const *all, size, 0 as c_int) });
     // SAFETY: the kernel has just made this open file, and nobody else has it.
-    let set = unsafe { File::from_raw_fd(number as RawFd) };
+    number.map(|number| unsafe { File::from_raw_fd(number as RawFd) })
+}
+
+fn close_all_but(rules: &Rules, set: &File, all: &Handled) -> Result<()> {
     for path in rules.read {
-        allow(&set, path, READ | LIST)?;
+        allow(set, path, READ | LIST)?;
     }
     for path in rules.devices {
-        allow(&set, path, (READ | WRITE | LIST | DEVICE_ORDERS) & all.files)?;
+        allow(set, path, (READ | WRITE | LIST | DEVICE_ORDERS) & all.files)?;
     }
     // SAFETY: only numbers are passed, and `set` is open.
     checked(unsafe { syscall(RESTRICT_SELF, set.as_raw_fd(), 0 as c_int) }).map(drop)
@@ -162,7 +175,7 @@ fn allow(set: &File, path: &Path, wanted: u64) -> Result<()> {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
         Err(error) => return Err(error),
     };
-    let allowed = if place.metadata()?.is_dir() {
+    let allowed = if place.metadata().is_ok_and(|about| about.is_dir()) {
         wanted
     } else {
         wanted & !LIST
@@ -234,7 +247,9 @@ mod tests {
                 // On Arm a few old names have the number of bits in them: `__NR3264_fcntl`.
                 let said = words.next().and_then(|word| word.strip_prefix("__NR"));
                 right &= said.map(|word| word.trim_start_matches("3264")) == Some(&format!("_{name}"));
-                right.then(|| words.next()?.parse::<u32>().ok()).flatten()
+                right
+                    .then(|| words.next().and_then(|word| word.parse::<u32>().ok()))
+                    .flatten()
             })
         };
         let (machine, seccomp) = HERE;

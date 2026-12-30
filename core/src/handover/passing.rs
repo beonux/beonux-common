@@ -146,7 +146,8 @@ pub(super) fn size(file: &OwnedFd) -> Result<u64> {
     if answer < 0 || about[0] != BUFFERS {
         return Err(Error::from(ErrorKind::InvalidData));
     }
-    File::from(file.try_clone()?).seek(SeekFrom::End(0))
+    file.try_clone()
+        .and_then(|file| File::from(file).seek(SeekFrom::End(0)))
 }
 
 /// Wait until the card has finished writing into the buffer, but not longer than `within`.

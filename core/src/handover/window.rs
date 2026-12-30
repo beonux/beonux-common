@@ -38,9 +38,9 @@ impl Handover {
         let bytes = whole(count, size)?;
         let file = sealed(bytes)?;
         let (pieces, their_pieces) = UnixStream::pair()?;
-        let (orders, their_orders) = UnixStream::pair()?;
         // An order must never make the window wait.
-        orders.set_nonblocking(true)?;
+        let (orders, their_orders) =
+            UnixStream::pair().and_then(|(ours, theirs)| ours.set_nonblocking(true).map(|()| (ours, theirs)))?;
         let shared = Arc::new(Common {
             memory: Shared::new(&file, bytes, false)?,
             size,
@@ -205,9 +205,10 @@ impl Remote {
         // The lock is held, so that no other thread sends its turn in between.
         let mut desk = self.0.desk();
         let turn = desk.new_turn();
-        self.0.say(Order::Turn(turn))?;
-        self.0.say(Order::Note { about, value })?;
-        Ok(turn)
+        self.0
+            .say(Order::Turn(turn))
+            .and_then(|()| self.0.say(Order::Note { about, value }))
+            .map(|()| turn)
     }
 
     /// Send a number whose meaning the app knows.
