@@ -10,7 +10,7 @@ use gtk::prelude::*;
 /// The Beonux symbol on a ground of 16 by 16. It is drawn here and not taken from the icons of the desktop, where the
 /// same name gives the mark of whoever made them.
 const LOGO: &str = include_str!("logo.path");
-/// The width and the height at which it is drawn.
+/// The width and the height at which it is drawn in the menu button.
 const LOGO_SIZE: i32 = 21;
 
 /// A button that does something. `symbol` is the name of an icon.
@@ -36,7 +36,7 @@ pub fn toggle(symbol: &str, name: &str) -> gtk::ToggleButton {
 #[must_use]
 pub fn menu(name: &str, popover: &impl IsA<gtk::Popover>) -> gtk::MenuButton {
     let button = gtk::MenuButton::builder()
-        .child(&logo())
+        .child(&logo(LOGO_SIZE))
         .tooltip_text(name)
         .popover(popover)
         .primary(true)
@@ -48,11 +48,12 @@ pub fn menu(name: &str, popover: &impl IsA<gtk::Popover>) -> gtk::MenuButton {
     button
 }
 
-/// The symbol, in the colour of the text of its button.
-fn logo() -> gtk::DrawingArea {
+/// The Beonux symbol alone, `size` wide and high, in the colour of the text around it.
+#[must_use]
+pub fn logo(size: i32) -> gtk::DrawingArea {
     let logo = gtk::DrawingArea::builder()
-        .content_width(LOGO_SIZE)
-        .content_height(LOGO_SIZE)
+        .content_width(size)
+        .content_height(size)
         .valign(gtk::Align::Center)
         .halign(gtk::Align::Center)
         .build();
