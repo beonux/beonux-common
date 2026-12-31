@@ -79,6 +79,17 @@ jobs:
       - run: cargo anneal setup
       - run: make anneal
 
+  complexity:
+    name: make complexity
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cargo install --locked rust-code-analysis-cli --version =0.0.25
+      - run: make complexity
+
   licences:
     name: make licences
     runs-on: ubuntu-latest

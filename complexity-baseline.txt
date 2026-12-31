@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: MIT OR Apache-2.0
+#
+# Functions over the limits of scripts/complexity_check.py when the gate was
+# added. None may get worse, and the list only gets shorter:
+# python3 -I scripts/complexity_check.py --update
+core/benches/handover.rs::main sloc=107
+core/src/filter.rs::program halstead=36.2195
+core/src/handover/desk/tests.rs::a_million_strange_records_never_confuse_the_window cognitive=27 cyclomatic=16 halstead=39.7895
+core/src/handover/reader/cards.rs::place cyclomatic=11
+core/src/handover/reader/cards.rs::show cyclomatic=13
+core/src/handover/window.rs::event cyclomatic=13
+core/src/handover/words.rs::parts halstead=39.9259
+core/src/handover/words/tests.rs::a_picture_that_cannot_be_is_refused cyclomatic=18 halstead=30.6667
+core/tests/handover.rs::spare_places cyclomatic=12
+core/tests/lock.rs::parent cyclomatic=11
+fuzz/fuzz_targets/desk.rs::act halstead=34.2105

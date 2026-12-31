@@ -2,6 +2,8 @@
 
 ## [0.0.1] - Unreleased
 
+- A check for functions that are hard to read (`make complexity`). Eleven are over a limit; they are listed, and may not get
+  worse.
 - The crate, its page and a file beside the drawing say that the licence does not cover the Beonux symbol.
 - A limit for how long each part may take, also for the controls, and CI stops at one that is slower.
 - Controls: one page says how every button, field, list and menu of Beonux looks and behaves, and which one to take

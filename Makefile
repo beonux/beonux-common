@@ -1,4 +1,4 @@
-.PHONY: check pages licences look bench bench-look test seeds fuzz coverage lean anneal
+.PHONY: check pages complexity licences look bench bench-look test seeds fuzz coverage lean anneal
 
 # The lock works on Linux only. On a Mac this checks the filter alone.
 check: seeds pages
@@ -15,6 +15,10 @@ pages:
 	@python3 -I scripts/check_links.py
 	@python3 -I scripts/check_versions.py
 	@python3 -I scripts/dependency_check.py
+
+# How hard each function is to read. Needs rust-code-analysis-cli.
+complexity:
+	@python3 -I scripts/complexity_check.py
 
 # Every file names its licence.
 licences:
