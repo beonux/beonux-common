@@ -5,6 +5,8 @@
 | Command | What it does | Needs |
 | :--- | :--- | :--- |
 | `make check` | Format, lint and tests of `core` and `texts` | Rust, on Linux or a Mac |
+| `make test` | The same as `make check` | as `make check` |
+| `make dependencies` | Fails when a package from other people comes in, or has no reason in `docs/DEPENDENCIES.md`; part of `make check` | Python 3 |
 | `make pages` | Follows the links between our own files, and holds the version and the number of packages; part of `make check` | Python 3 |
 | `make licences` | Every file names its licence | reuse |
 | `make complexity` | Measures how hard each function is to read, and stops at a new one over a limit | rust-code-analysis-cli 0.0.25 |

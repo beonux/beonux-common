@@ -69,7 +69,7 @@ Figure 1. How a piece of a file reaches a window. The process that reads the fil
 | Tests | Two real processes, one locked in; every line reached | [core/tests](../core/tests), [ci.yml](../.github/workflows/ci.yml) |
 | Lean | The filter, the desk, the places, a card's measures, the fields | [proofs/CommonProofs](../proofs/CommonProofs) |
 | Anneal | Two rules in the compiled Rust | [proofs/anneal](../proofs/anneal) |
-| Fuzzing | The words and rules of the hand-over, and the fields; run by hand | [fuzz](../fuzz) |
+| Fuzzing | The words and rules of the hand-over, and the fields; the kept inputs in every check, random ones by hand, and each night at GitHub from the first release on | [fuzz](../fuzz), [cflite-batch.yml](../.github/workflows/cflite-batch.yml) |
 | cargo-deny | Licences and advisories of the packages | [deny.toml](../deny.toml) |
 
 A Lean proof is about the rule as written in Lean. That the Rust code does the same is shown by tests, and for the two rules above by Anneal.
