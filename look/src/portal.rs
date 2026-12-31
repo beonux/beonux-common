@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! A desktop whose portal does not answer.
+//!
+//! GTK asks the portal for the settings of the desktop before it opens a window, and waits for the
+//! answer without an end. If the portal stands still, no window comes and nobody says why. So
+//! [`run`] asks it first, for one second at most. If it is silent, the program starts itself once
+//! more without portals, and GTK reads the same settings from the desktop directly.
+
+use std::env;
+use std::ffi::OsString;
+use std::os::unix::process::CommandExt;
+use std::process::Command;
+use std::time::Duration;
+
+use gtk::prelude::*;
+use gtk::{gio, glib};
+
+/// As long as this the portal may take.
+const PATIENCE: Duration = Duration::from_secs(1);
+/// Where GTK looks for what it should leave out.
+const GDK: &str = "GDK_DEBUG";
+/// The word there for the portals.
+const OFF: &str = "no-portals";
+/// What stood there before. It also says that this program has started itself.
+const BEFORE: &str = "BEONUX_GDK_DEBUG";
+
+/// Run the app with the words of the command line. Its window comes on a desktop with a silent portal too.
+pub fn run(app: &gtk::Application) -> glib::ExitCode {
+    let name = app.application_id().unwrap_or_default();
+    // macOS has no portal.
+    #[cfg(not(target_os = "macos"))]
+    pass_by(&name, env::args_os().skip(1).collect());
+    #[cfg(target_os = "macos")]
+    let _ = name;
+    app.run()
+}
+
+/// If the portal is silent, this process becomes the same program without portals.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+fn pass_by(app: &str, words: Vec<OsString>) {
+    if let Some(mut again) = without_portals(app, words) {
+        eprintln!("{app}: the portal of the desktop does not answer, going on without it");
+        // It only comes back when that did not work. Then GTK waits, as it always did.
+        let error = again.exec();
+        eprintln!("{app}: {error}");
+    }
+}
+
+/// The same program without portals, if it needs to be started.
+fn without_portals(app: &str, words: Vec<OsString>) -> Option<Command> {
+    let before = env::var(GDK).unwrap_or_default();
+    if env::var_os(BEFORE).is_some() || before.contains(OFF) {
+        return None;
+    }
+    let bus = gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE).ok()?;
+    if is_open(&bus, app) || !is_silent(&bus) {
+        return None;
+    }
+    env::current_exe().ok().map(|program| {
+        let mut again = Command::new(program);
+        again.args(words).env(BEFORE, &before);
+        again.env(GDK, format!("{before} {OFF}").trim_start());
+        again
+    })
+}
+
+/// Whether this app runs already. It opens the window then, and needs no portal for it.
+fn is_open(bus: &gio::DBusConnection, app: &str) -> bool {
+    let bus_itself = ("org.freedesktop.DBus", "/org/freedesktop/DBus");
+    let answer = ask(
+        bus,
+        bus_itself,
+        ("org.freedesktop.DBus", "NameHasOwner"),
+        &(app,).to_variant(),
+    );
+    answer.is_ok_and(|answer| answer.get() == Some((true,)))
+}
+
+/// Whether a question for the settings waits longer than our patience. No portal at all is no
+/// silence: the bus says so at once.
+fn is_silent(bus: &gio::DBusConnection) -> bool {
+    let portal = ("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop");
+    let wanted = (["org.gnome.desktop.interface"].as_slice(),).to_variant();
+    let answer = ask(bus, portal, ("org.freedesktop.portal.Settings", "ReadAll"), &wanted);
+    answer.is_err_and(|error| error.matches(gio::IOErrorEnum::TimedOut))
+}
+
+/// Ask a service of the desktop.
+fn ask(
+    bus: &gio::DBusConnection,
+    (name, path): (&str, &str),
+    (interface, method): (&str, &str),
+    words: &glib::Variant,
+) -> Result<glib::Variant, glib::Error> {
+    let (flags, patience) = (gio::DBusCallFlags::NONE, PATIENCE.as_millis() as i32);
+    bus.call_sync(
+        Some(name),
+        path,
+        interface,
+        method,
+        Some(words),
+        None,
+        flags,
+        patience,
+        gio::Cancellable::NONE,
+    )
+}

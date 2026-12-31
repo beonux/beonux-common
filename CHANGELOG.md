@@ -10,6 +10,8 @@
 
 ### Changes
 
+- An app that starts with `beonux_look::portal::run` opens its window after a second where the portal of the desktop does not answer. GTK alone
+  waits for it without an end.
 - The accent by day and the quiet text by night are a shade further from their ground, so words reach 7 to 1 under the pointer too.
 - The lock and the hand-over work on a Mac. The App Sandbox closes the reading process in, and the lock checks it before a file is read.
 - [USER-MANUAL.md](docs/USER-MANUAL.md) shows how to use the crates in an app. Its code also stands in the crates, where the tests run it.

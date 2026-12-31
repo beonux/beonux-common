@@ -24,6 +24,10 @@ workspace = true
 name = "window"
 harness = false
 
+[[test]]
+name = "portal"
+harness = false
+
 [[bench]]
 name = "waiting"
 harness = false

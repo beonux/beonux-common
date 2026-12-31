@@ -7,7 +7,7 @@
 //! `docs/CONTROLS.md` says which one is for what.
 //!
 //! ```rust,no_run
-//! use beonux_look::{button, menu, style};
+//! use beonux_look::{button, menu, portal, style};
 //! use gtk::prelude::*;
 //!
 //! let app = gtk::Application::new(Some("org.example.Notes"), Default::default());
@@ -21,7 +21,7 @@
 //!     window.add_css_class("beonux");
 //!     window.present();
 //! });
-//! app.run();
+//! portal::run(&app); // as app.run(), and a portal that does not answer keeps no window back
 //! ```
 //!
 //! The licence of this crate does not cover the Beonux symbol, the "b" that [`button::logo`] draws
@@ -36,6 +36,7 @@ pub mod choice;
 pub mod colours;
 pub mod field;
 pub mod menu;
+pub mod portal;
 pub mod row;
 pub mod style;
 pub mod way;

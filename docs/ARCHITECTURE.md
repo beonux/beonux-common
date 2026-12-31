@@ -36,7 +36,7 @@ Figure 1. How a piece of a file reaches a window. The process that reads the fil
 | :--- | :--- | :--- |
 | `core` | The lock, the hand-over, and the reading of fields | Linux and macOS; the rules also elsewhere ([lib.rs](../core/src/lib.rs)) |
 | `texts` | The words of a program in the language of the person | anywhere |
-| `look` | Buttons, menus, colours and the style of Beonux for GTK | Linux with GTK |
+| `look` | Buttons, menus, colours and the style of Beonux for GTK, and a start that waits for no silent portal | Linux with GTK |
 
 `core` and `texts` use no package from outside. `look` uses `gtk4` ([Cargo.lock](../Cargo.lock)).
 
