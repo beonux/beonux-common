@@ -234,16 +234,7 @@ mod linux {
         let (mut waiting, mut shown) = (Vec::new(), 0);
         for now in 0..=50 {
             assert!(send(&reader, 0, now));
-            loop {
-                let (held, time) = piece(&mut window);
-                if held.piece() == SOUND {
-                    assert_eq!(time, now);
-                    break;
-                }
-                assert_eq!(held.pointer().addr() % 64, 0);
-                waiting.push((held, time));
-                assert!(waiting.len() < usize::from(PLACES), "the last place is for the sound");
-            }
+            take_until_the_sound(&mut window, &mut waiting, now);
             shown += waiting.iter().filter(|(_, time)| *time <= now).count();
             waiting.retain(|(_, time)| *time > now);
         }
@@ -253,6 +244,20 @@ mod linux {
         }
         for spare in [PLACES, u8::MAX] {
             assert_eq!(reader.room(0, spare).unwrap_err().kind(), ErrorKind::InvalidInput);
+        }
+    }
+
+    /// Keep the pictures that come before the sound of this moment.
+    fn take_until_the_sound(window: &mut Window, waiting: &mut Vec<(Held, u64)>, now: u64) {
+        loop {
+            let (held, time) = piece(window);
+            if held.piece() == SOUND {
+                assert_eq!(time, now);
+                return;
+            }
+            assert_eq!(held.pointer().addr() % 64, 0);
+            waiting.push((held, time));
+            assert!(waiting.len() < usize::from(PLACES), "the last place is for the sound");
         }
     }
 

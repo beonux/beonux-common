@@ -173,61 +173,99 @@ fn pictures_sound_and_bytes_each_have_their_own_time() {
 /// a piece is never larger than its place, and time never goes back.
 #[test]
 fn a_million_strange_records_never_confuse_the_window() {
-    let mut state = 5_u64;
-    let mut chance = move |end: u64| {
-        state = state
-            .wrapping_mul(6_364_136_223_846_793_005)
-            .wrapping_add(1_442_695_040_888_963_407);
-        (state >> 33) % end
-    };
+    let mut chance = Chance(5);
     let (mut heard, mut refused) = (0, 0);
     for _ in 0..50_000 {
-        let (mut desk, mut held, mut last) = (Desk::new(4, 400), Vec::new(), [0; 3]);
-        let mut turn = 0;
-        for _ in 0..20 {
-            let place = (0..4).find(|place| !held.contains(place)).unwrap_or(0);
-            let strange = chance(12);
-            let place = if strange == 0 { chance(6) as u8 } else { place };
-            let named = if strange == 1 { chance(4) as u32 } else { turn };
-            let kind = chance(3) as usize;
-            let time = last[kind] + chance(3);
-            let piece = [PICTURE, PIECE, TITLE][kind];
-            let mut bytes = Word::Piece { place, time, piece }.write(named);
-            if strange == 2 {
-                bytes[chance(32) as usize] = chance(256) as u8;
-            }
-            if strange == 3 {
-                bytes = Word::Note {
-                    about: 1,
-                    value: chance(9),
-                }
-                .write(named);
-            }
-            match desk.hear(&bytes) {
-                Ok(News::Piece { place, time, piece }) => {
-                    let kind = piece.kind();
-                    assert!(!held.contains(&place) && place < 4 && time >= last[kind]);
-                    assert!(piece.bytes().unwrap() <= 400);
-                    (last[kind], heard) = (time, heard + 1);
-                    held.push(place);
-                }
-                Ok(News::Old(place)) => assert!(!held.contains(&place) && desk.give_back(place)),
-                Ok(_) => {}
-                Err(why) => {
-                    refused += 1;
-                    assert_eq!(desk.hear(&bytes), Err(why));
-                    break;
-                }
-            }
-            if chance(3) > 0 && !held.is_empty() {
-                assert!(desk.give_back(held.swap_remove(chance(held.len() as u64) as usize)));
-            }
-            if chance(9) == 0 {
-                (turn, last) = (desk.new_turn(), [0; 3]);
-            }
-        }
+        let mut film = Film {
+            desk: Desk::new(4, 400),
+            held: Vec::new(),
+            last: [0; 3],
+            turn: 0,
+        };
+        let was_heard = (0..20).all(|_| film.go_on(&mut chance, &mut heard));
+        refused += u32::from(!was_heard);
     }
     assert!(heard > 50_000 && refused > 10_000, "{heard} {refused}");
+}
+
+/// Numbers that look like chance, and are the same in every run.
+struct Chance(u64);
+
+impl Chance {
+    fn below(&mut self, end: u64) -> u64 {
+        self.0 = self
+            .0
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        (self.0 >> 33) % end
+    }
+}
+
+/// A window with a film, and what is known of it.
+struct Film {
+    desk: Desk,
+    held: Vec<u8>,
+    last: [u64; 3],
+    turn: u32,
+}
+
+impl Film {
+    /// A record that is right, or wrong in one of four ways.
+    fn record(&self, chance: &mut Chance) -> [u8; WORD] {
+        let place = (0..4).find(|place| !self.held.contains(place)).unwrap_or(0);
+        let strange = chance.below(12);
+        let place = if strange == 0 { chance.below(6) as u8 } else { place };
+        let named = if strange == 1 {
+            chance.below(4) as u32
+        } else {
+            self.turn
+        };
+        let kind = chance.below(3) as usize;
+        let time = self.last[kind] + chance.below(3);
+        let piece = [PICTURE, PIECE, TITLE][kind];
+        let mut bytes = Word::Piece { place, time, piece }.write(named);
+        if strange == 2 {
+            bytes[chance.below(32) as usize] = chance.below(256) as u8;
+        }
+        if strange == 3 {
+            let (about, value) = (1, chance.below(9));
+            bytes = Word::Note { about, value }.write(named);
+        }
+        bytes
+    }
+
+    /// One record, and now and then a place back or a new turn. False when the window refuses.
+    fn go_on(&mut self, chance: &mut Chance, heard: &mut u32) -> bool {
+        let bytes = self.record(chance);
+        match self.desk.hear(&bytes) {
+            Ok(News::Piece { place, time, piece }) => {
+                *heard += 1;
+                self.hold(place, time, piece);
+            }
+            Ok(News::Old(place)) => assert!(!self.held.contains(&place) && self.desk.give_back(place)),
+            Ok(_) => {}
+            Err(why) => {
+                assert_eq!(self.desk.hear(&bytes), Err(why));
+                return false;
+            }
+        }
+        if chance.below(3) > 0 && !self.held.is_empty() {
+            let one = chance.below(self.held.len() as u64) as usize;
+            assert!(self.desk.give_back(self.held.swap_remove(one)));
+        }
+        if chance.below(9) == 0 {
+            (self.turn, self.last) = (self.desk.new_turn(), [0; 3]);
+        }
+        true
+    }
+
+    fn hold(&mut self, place: u8, time: u64, piece: Piece) {
+        let last = &mut self.last[piece.kind()];
+        assert!(!self.held.contains(&place) && place < 4 && time >= *last);
+        assert!(piece.bytes().unwrap() <= 400);
+        *last = time;
+        self.held.push(place);
+    }
 }
 
 fn card(place: u8, time: u64, buffer: Buffer, turn: u32) -> [u8; WORD] {

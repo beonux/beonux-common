@@ -8,45 +8,58 @@
 #[path = "../tests/support/buffer.rs"]
 mod buffer;
 
-#[cfg(not(target_os = "linux"))]
-fn main() {}
+fn main() {
+    #[cfg(target_os = "linux")]
+    linux::all();
+}
 
 #[cfg(target_os = "linux")]
-fn main() {
+mod linux {
     use std::hint::black_box;
+    use std::os::fd::AsFd;
     use std::time::{Duration, Instant};
 
     use beonux_common::handover::desk::Desk;
-    use std::os::fd::AsFd;
-
     use beonux_common::handover::words::{Picture, Piece, Points, Samples, Sound, Word};
     use beonux_common::handover::{Event, Handover, Reader};
 
-    let picture = Piece::Picture(Picture {
+    use super::buffer::{self, Made};
+
+    const PICTURE: Piece = Piece::Picture(Picture {
         points: Points::Nv12,
         width: 3840,
         height: 2160,
         row: 3840,
         colours: [1, 1, 1, 0],
     });
-    let sound = Piece::Sound(Sound {
+    const SOUND: Piece = Piece::Sound(Sound {
         samples: Samples::F32,
         channels: 2,
         rate: 48_000,
         frames: 1024,
     });
-    // The limits leave room for the slow and shared computers of the CI.
-    let tell = |name: &str, mut times: Vec<Duration>, limit: Duration| {
+
+    pub fn all() {
+        hand_over("hand over a 4K picture, one copy on each side", PICTURE, 40);
+        hand_over("hand over 1024 frames of sound", SOUND, 2);
+        // Needs /dev/udmabuf. The size does not matter: only a number goes to the window.
+        match buffer::make(4096) {
+            Ok(made) => show_on_the_card(&made),
+            Err(_) => println!("not measured: /dev/udmabuf cannot be used"),
+        }
+        check_records();
+    }
+
+    /// The limits leave room for the slow and shared computers of the CI.
+    fn tell(name: &str, mut times: Vec<Duration>, limit: u64) {
+        let limit = Duration::from_millis(limit);
         times.sort();
         let middle = times[times.len() / 2];
         println!("{name:<44} {middle:>10.1?}   limit {limit:?}");
         assert!(middle < limit, "{name} is too slow");
-    };
+    }
 
-    for (name, piece, limit) in [
-        ("hand over a 4K picture, one copy on each side", picture, 40),
-        ("hand over 1024 frames of sound", sound, 2),
-    ] {
+    fn hand_over(name: &str, piece: Piece, limit: u64) {
         let size = piece.bytes().unwrap();
         let both = Handover::new(4, size).unwrap();
         let (reader, mut orders) = Reader::new(both.files, 4, size).unwrap();
@@ -63,15 +76,10 @@ fn main() {
             held.copy(&mut into);
             start.elapsed()
         };
-        tell(
-            name,
-            (0..200).map(step).skip(20).collect(),
-            Duration::from_millis(limit),
-        );
+        tell(name, (0..200).map(step).skip(20).collect(), limit);
     }
 
-    // Needs /dev/udmabuf. The size does not matter: only a number goes to the window.
-    if let Ok(made) = buffer::make(4096) {
+    fn show_on_the_card(made: &Made) {
         let mut both = Handover::new(1, 64).unwrap();
         let theirs = both.window.open_cards().unwrap();
         let (reader, mut orders) = Reader::new(both.files, 1, 64).unwrap();
@@ -93,29 +101,21 @@ fn main() {
             taken
         };
         let times = (0..2000).map(step).skip(20).collect();
-        tell("show a picture on the graphics card", times, Duration::from_millis(1));
-    } else {
-        println!("not measured: /dev/udmabuf cannot be used");
+        tell("show a picture on the graphics card", times, 1);
     }
 
-    let word = Word::Piece {
-        place: 0,
-        time: 0,
-        piece: picture,
+    fn check_records() {
+        let (place, time, piece) = (0, 0, PICTURE);
+        let word = Word::Piece { place, time, piece }.write(0);
+        let thousand = |_| {
+            let mut desk = Desk::new(1, 20_000_000);
+            let start = Instant::now();
+            for _ in 0..1000 {
+                black_box(desk.hear(black_box(&word))).unwrap();
+                desk.give_back(0);
+            }
+            start.elapsed()
+        };
+        tell("check 1000 records", (0..100).map(thousand).collect(), 1);
     }
-    .write(0);
-    let thousand = |_| {
-        let mut desk = Desk::new(1, 20_000_000);
-        let start = Instant::now();
-        for _ in 0..1000 {
-            black_box(desk.hear(black_box(&word))).unwrap();
-            desk.give_back(0);
-        }
-        start.elapsed()
-    };
-    tell(
-        "check 1000 records",
-        (0..100).map(thousand).collect(),
-        Duration::from_millis(1),
-    );
 }

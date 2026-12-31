@@ -87,22 +87,25 @@ impl Window {
             assert!(self.desk.give_back(place));
         }
         if what & 2 != 0 {
-            let place = what >> 4;
-            let had = self.held.contains(&place);
-            assert_eq!(self.desk.give_back(place), had);
-            self.held.retain(|other| *other != place);
+            let was_given = self.desk.give_back(what >> 4);
+            assert_eq!(was_given, take(&mut self.held, what >> 4));
         }
         if what & 8 != 0 {
-            let place = what >> 4;
-            let had = self.cards.contains(&place);
-            assert_eq!(self.desk.give_back_card(place), had);
-            self.cards.retain(|other| *other != place);
+            let was_given = self.desk.give_back_card(what >> 4);
+            assert_eq!(was_given, take(&mut self.cards, what >> 4));
         }
         if what & 4 != 0 {
             self.turn = self.desk.new_turn();
             self.last = [0; 3];
         }
     }
+}
+
+/// Take this place out, and say whether it was there.
+fn take(places: &mut Vec<u8>, place: u8) -> bool {
+    let count = places.len();
+    places.retain(|other| *other != place);
+    places.len() < count
 }
 
 /// A right piece of sound, so that a film goes on for a while.

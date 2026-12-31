@@ -148,33 +148,43 @@ fn unknown_kinds_and_forms_are_refused() {
     }
 }
 
+#[track_caller]
+fn wrong(change: fn(&mut Picture)) {
+    let mut picture = FILM;
+    change(&mut picture);
+    assert_eq!(
+        Word::read(&piece(Piece::Picture(picture)).write(0)),
+        Err(Wrong::Shape),
+        "{picture:?}"
+    );
+}
+
 #[test]
 fn a_picture_that_cannot_be_is_refused() {
-    let wrong = |change: fn(&mut Picture)| {
-        let mut picture = FILM;
-        change(&mut picture);
-        assert_eq!(
-            Word::read(&piece(Piece::Picture(picture)).write(0)),
-            Err(Wrong::Shape),
-            "{picture:?}"
-        );
-    };
     wrong(|picture| picture.width = 0);
     wrong(|picture| picture.height = 0);
     wrong(|picture| (picture.width, picture.row) = (LARGEST + 1, 4 * LARGEST));
     wrong(|picture| picture.height = LARGEST + 1);
     wrong(|picture| picture.width = u32::MAX);
     wrong(|picture| picture.height = u32::MAX);
+}
+
+#[test]
+fn colours_that_nobody_knows_are_refused() {
+    wrong(|picture| picture.colours = [1, 1, 1, 2]);
+    wrong(|picture| picture.colours = [3, 1, 1, 0]);
+    wrong(|picture| picture.colours = [1, 3, 1, 0]);
+    wrong(|picture| picture.colours = [1, 1, 3, 0]);
+}
+
+#[test]
+fn a_row_that_cannot_hold_its_points_is_refused() {
     wrong(|picture| picture.row = 1918);
     wrong(|picture| picture.row = 1921);
     wrong(|picture| picture.row = 4 * LARGEST + 2);
     wrong(|picture| picture.points = Points::P010); // two bytes for each point do not fit into the row
     wrong(|picture| (picture.points, picture.row) = (Points::Bgra, 4 * 1919 - 2)); // nor do four
     wrong(|picture| (picture.points, picture.width) = (Points::Bgra, u32::MAX));
-    wrong(|picture| picture.colours = [3, 1, 1, 0]);
-    wrong(|picture| picture.colours = [1, 3, 1, 0]);
-    wrong(|picture| picture.colours = [1, 1, 3, 0]);
-    wrong(|picture| picture.colours = [1, 1, 1, 2]);
 }
 
 #[test]
