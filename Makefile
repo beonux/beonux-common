@@ -1,7 +1,7 @@
-.PHONY: check pages complexity licences look bench bench-look test seeds fuzz coverage lean anneal
+.PHONY: check pages complexity licences look bench bench-look test seeds fuzz coverage lean anneal dependencies
 
 # The lock works on Linux only. On a Mac this checks the filter alone.
-check: seeds pages
+check: seeds pages dependencies
 	@python3 scripts/check_names.py
 	@python3 -I scripts/check_unsafe.py core/src/lock.rs core/src/handover/memory.rs core/src/handover/passing.rs \
 		core/tests/support/buffer.rs core/tests/support/stuck.rs core/tests/handover.rs core/tests/lock.rs
@@ -14,7 +14,6 @@ check: seeds pages
 pages:
 	@python3 -I scripts/check_links.py
 	@python3 -I scripts/check_versions.py
-	@python3 -I scripts/dependency_check.py
 
 # How hard each function is to read. Needs rust-code-analysis-cli.
 complexity:
@@ -68,3 +67,7 @@ anneal:
 	@for request in taken holds; do \
 		cargo anneal verify --request proofs/anneal/$$request.json || exit 1; \
 	done
+
+# Each package from elsewhere has a reason in docs/DEPENDENCIES.md, and the lock files name no more than before.
+dependencies:
+	@python3 -I scripts/dependency_check.py

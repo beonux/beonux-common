@@ -2,6 +2,8 @@
 
 ## [0.0.1] - Unreleased
 
+- `docs/DEPENDENCIES.md` gives the reason for each package from elsewhere, and `make dependencies` fails when one has none. A security
+  report gets an answer within 14 days.
 - A check for functions that are hard to read (`make complexity`). Five are over a limit; they are listed, and may not get
   worse.
 - The test of the lock takes at most 64 files. Where a process has no limit of its own it took every file of the computer, and
