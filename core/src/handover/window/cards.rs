@@ -11,7 +11,7 @@ use super::super::card::{CARD, Card};
 use super::super::desk::MOST;
 use super::super::passing;
 use super::super::words::{Buffer, Order, Wrong};
-use super::{Common, Window};
+use super::{Common, Event, Window};
 
 /// A buffer of the card, open in this process.
 #[derive(Debug)]
@@ -60,7 +60,7 @@ impl Window {
     }
 
     /// Take in the buffer that comes with a record, if one does.
-    pub(super) fn take_in(&mut self, place: u8, buffer: Buffer) -> Result<()> {
+    fn take_in(&mut self, place: u8, buffer: Buffer) -> Result<()> {
         let Some(buffers) = self.buffers.as_mut().filter(|_| buffer != Buffer::Known) else {
             return Ok(());
         };
@@ -70,8 +70,22 @@ impl Window {
         })
     }
 
+    /// A picture to show.
+    pub(super) fn new_card(&mut self, place: u8, buffer: Buffer, time: u64) -> Result<Option<Event>> {
+        self.take_in(place, buffer)
+            .and_then(|()| self.held_card(place))
+            .map(|held| Some(Event::Card(held, time)))
+    }
+
+    /// A picture from before a jump. Its buffer is taken in, as later pictures lie in it, and goes straight back.
+    pub(super) fn old_card(&mut self, place: u8, buffer: Buffer) -> Result<Option<Event>> {
+        self.take_in(place, buffer)
+            .and_then(|()| self.shared.give_back_card(place))
+            .map(|()| None)
+    }
+
     /// The buffer with this number, which the desk has just given to the window.
-    pub(super) fn held_card(&self, place: u8) -> Result<HeldCard> {
+    fn held_card(&self, place: u8) -> Result<HeldCard> {
         let opened = self
             .buffers
             .as_ref()

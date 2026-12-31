@@ -12,7 +12,7 @@ This page is for those who want to look at it, or build it alone. Nothing is rel
 | :--- | :--- |
 | `beonux-common-VERSION.tar.gz` | The source of all three crates, as Git has it at the tag |
 | `beonux-common-VERSION-crates.tar.gz` | Every crate that they need. Unpack it after the source, over it. Then nothing is fetched |
-| `beonux-common-VERSION.spdx.json` | The list of parts, with licences and checksums |
+| `beonux-common-VERSION.spdx.json`, `beonux-common-VERSION.cdx.json` | The list of parts, with licences and checksums, as SPDX and as CycloneDX |
 | `SHA256SUMS` | The checksums of the files above |
 
 ## Check where it comes from

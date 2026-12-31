@@ -333,10 +333,9 @@ fn only_orders(call: u32, refused: &[u32], mask: u32, allowed: &[u32]) -> Vec<St
     steps
 }
 
-/// The whole filter for one kind of processor. `me` is the number of the process that it is
-/// for, the only one that it may send a signal to.
-#[must_use]
-pub fn program(machine: &Machine, me: u32) -> Vec<Step> {
+/// The beginning: another processor or another set of calls ends the process, and a call that is newer than this list
+/// is not there.
+fn known_calls_only(machine: &Machine) -> Vec<Step> {
     let mut steps = vec![
         step(LOAD, 0, 0, ARCH),
         step(EQUAL, 1, 0, machine.arch),
@@ -347,10 +346,12 @@ pub fn program(machine: &Machine, me: u32) -> Vec<Step> {
         steps.extend([step(AT_LEAST, 0, 1, first), step(ANSWER, 0, 0, KILL)]);
     }
     steps.extend([step(AT_LEAST, 0, 1, NEWER), step(ANSWER, 0, 0, ABSENT)]);
-    for &(_, number) in machine.refused {
-        steps.extend([step(EQUAL, 0, 1, number), step(ANSWER, 0, 0, REFUSE)]);
-    }
-    steps.extend([
+    steps
+}
+
+/// Threads and no processes, streams and no letters.
+fn threads_and_streams(machine: &Machine) -> [Step; 14] {
+    [
         step(EQUAL, 0, 1, CLONE3),
         step(ANSWER, 0, 0, ABSENT),
         // A new thread is fine, a new process is not.
@@ -367,7 +368,18 @@ pub fn program(machine: &Machine, me: u32) -> Vec<Step> {
         step(EQUAL, 0, 1, THIS_COMPUTER),
         step(ANSWER, 0, 0, ALLOW),
         step(ANSWER, 0, 0, REFUSE),
-    ]);
+    ]
+}
+
+/// The whole filter for one kind of processor. `me` is the number of the process that it is
+/// for, the only one that it may send a signal to.
+#[must_use]
+pub fn program(machine: &Machine, me: u32) -> Vec<Step> {
+    let mut steps = known_calls_only(machine);
+    for &(_, number) in machine.refused {
+        steps.extend([step(EQUAL, 0, 1, number), step(ANSWER, 0, 0, REFUSE)]);
+    }
+    steps.extend(threads_and_streams(machine));
     steps.extend(only_with(machine.tgkill, me));
     for &(_, number) in machine.of_itself {
         steps.extend(only_with(number, 0));

@@ -105,20 +105,13 @@ impl Cards {
         keep: impl Any + Send,
         time: u64,
     ) -> Result<Shown> {
-        let opened = file.try_clone_to_owned().map(File::from);
-        let (bytes, about) = opened.and_then(|mut file| {
-            file.seek(SeekFrom::End(0))
-                .and_then(|bytes| file.metadata().map(|about| (bytes, about)))
-        })?;
+        let (bytes, number) = size_and_number(file)?;
         if !card.fits(bytes) {
             return Ok(Shown::Copy);
         }
-        let name = (about.ino(), *card);
-        let known = self
-            .named
-            .iter()
-            .position(|named| *named == Some(name))
-            .map(|at| at as u8);
+        let name = (number, *card);
+        let at = self.named.iter().position(|named| *named == Some(name));
+        let known = at.map(|at| at as u8);
         let place = match self.place(turn, known)? {
             Ok(place) => place,
             Err(why) => return Ok(why),
@@ -146,14 +139,17 @@ impl Cards {
                 return Ok(Err(Shown::Copy));
             }
             if lent.count() < self.most {
-                // A number that stands for nothing yet is better than one that does.
-                let here = |place: &u8| !lent.has(*place);
-                let unused = |place: &u8| self.named[usize::from(*place)].is_none();
-                let new = || (0..MOST).filter(here).find(unused).or_else(|| (0..MOST).find(here));
-                return Ok(known.or_else(new).ok_or(Shown::Copy));
+                return Ok(known.or_else(|| self.free(lent)).ok_or(Shown::Copy));
             }
             state = self.common.changed.wait(state).unwrap_or_else(PoisonError::into_inner);
         }
+    }
+
+    /// A number that is not with the window. One that stands for nothing yet is better than one that does.
+    fn free(&self, lent: Places) -> Option<u8> {
+        let here = |place: &u8| !lent.has(*place);
+        let unused = |place: &u8| self.named[usize::from(*place)].is_none();
+        (0..MOST).filter(here).find(unused).or_else(|| (0..MOST).find(here))
     }
 
     fn lend(&self, place: u8, keep: Kept) {
@@ -192,4 +188,13 @@ impl Cards {
         let form = |card: &Card| (card.points, card.width, card.height, card.order);
         self.named.iter().flatten().any(|(_, other)| form(other) == form(card))
     }
+}
+
+/// How many bytes a buffer has, and the number that Linux gave it.
+fn size_and_number(file: BorrowedFd<'_>) -> Result<(u64, u64)> {
+    let opened = file.try_clone_to_owned().map(File::from);
+    opened.and_then(|mut file| {
+        let bytes = file.seek(SeekFrom::End(0));
+        bytes.and_then(|bytes| file.metadata().map(|about| (bytes, about.ino())))
+    })
 }

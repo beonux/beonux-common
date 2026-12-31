@@ -14,6 +14,7 @@ check: seeds pages dependencies
 pages:
 	@python3 -I scripts/check_links.py
 	@python3 -I scripts/check_form.py
+	@python3 -B -m unittest discover -q -s tests
 	@python3 -I scripts/check_versions.py
 
 # How hard each function is to read. Needs rust-code-analysis-cli.

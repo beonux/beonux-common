@@ -65,6 +65,15 @@ pub enum Points {
 }
 
 impl Points {
+    /// The bytes in a row of the parts that hold only colour, and the rows of the first and the second of them.
+    fn colour_parts(self, row: usize, half: usize) -> (usize, usize, usize) {
+        match self {
+            Self::I420 => (row / 2, half, half),
+            Self::Nv12 | Self::P010 => (row, half, 0),
+            Self::Bgra => (row, 0, 0),
+        }
+    }
+
     /// The fewest bytes from one row of light to the next. Nothing when no number is so large.
     pub(super) fn least(self, width: u32) -> Option<u32> {
         // Where the colours are for two points together, half a point more still needs its colour.
@@ -104,27 +113,24 @@ pub struct Part {
 }
 
 impl Picture {
+    /// Whether the numbers can be those of a picture.
+    fn is_a_picture(&self) -> bool {
+        let sizes = 1..=LARGEST;
+        let row = |least| self.row % 2 == 0 && (least..=4 * LARGEST).contains(&self.row);
+        self.points.least(self.width).is_some_and(row) && sizes.contains(&self.width) && sizes.contains(&self.height)
+    }
+
     /// The parts of the picture, one directly after the other. One that is not there is empty.
     ///
     /// Nothing when the numbers make no picture.
     #[must_use]
     pub fn parts(&self) -> Option<[Part; 3]> {
-        let sizes = 1..=LARGEST;
-        let least = self.points.least(self.width)?;
-        let fits = sizes.contains(&self.width)
-            && sizes.contains(&self.height)
-            && self.row % 2 == 0
-            && (least..=4 * LARGEST).contains(&self.row);
-        if !fits {
+        if !self.is_a_picture() {
             return None;
         }
         let (row, rows) = (self.row as usize, self.height as usize);
-        let (light, half) = (row * rows, rows.div_ceil(2));
-        let (colour, second, third) = match self.points {
-            Points::I420 => (row / 2, half, half),
-            Points::Nv12 | Points::P010 => (row, half, 0),
-            Points::Bgra => (row, 0, 0),
-        };
+        let light = row * rows;
+        let (colour, second, third) = self.points.colour_parts(row, rows.div_ceil(2));
         let part = |start, row, rows| Part { start, row, rows };
         Some([
             part(0, row, rows),

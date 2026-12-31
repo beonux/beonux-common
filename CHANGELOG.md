@@ -10,6 +10,7 @@
 
 ### Changes
 
+- A release has its list of parts as CycloneDX too, beside SPDX. Tests hold the text of a release, both lists and the form of the pages.
 - [COMPARISON.md](docs/COMPARISON.md) has the steps for people who come from another crate.
 - CI checks the form of every page.
 - `make crates` takes all three crates by Git into an empty project and builds it. CI runs it.

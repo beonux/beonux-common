@@ -160,26 +160,26 @@ impl Window {
         self.turn
     }
 
-    /// What the app hears of it. What is old goes straight back.
+    /// A piece from before a jump goes straight back.
+    fn old_piece(&self, place: u8) -> Result<Option<Event>> {
+        self.shared.give_back(place).map(|()| None)
+    }
+
+    /// What the app hears of it.
     fn event(&mut self, news: News) -> Result<Option<Event>> {
-        match news {
+        let heard = match news {
             News::Piece { place, time, piece } => {
                 let shared = Arc::clone(&self.shared);
-                Ok(Some(Event::Piece(Held { shared, place, piece }, time)))
+                Event::Piece(Held { shared, place, piece }, time)
             }
-            News::Card { place, time, buffer } => {
-                self.take_in(place, buffer)?;
-                self.held_card(place).map(|held| Some(Event::Card(held, time)))
-            }
-            News::Old(place) => self.shared.give_back(place).map(|()| None),
-            News::OldCard(place, buffer) => {
-                self.take_in(place, buffer)?;
-                self.shared.give_back_card(place).map(|()| None)
-            }
-            News::End => Ok(Some(Event::End)),
-            News::Note { about, value } => Ok(Some(Event::Note { about, value })),
-            News::Nothing => Ok(None),
-        }
+            News::End => Event::End,
+            News::Note { about, value } => Event::Note { about, value },
+            News::Card { place, time, buffer } => return self.new_card(place, buffer, time),
+            News::Old(place) => return self.old_piece(place),
+            News::OldCard(place, buffer) => return self.old_card(place, buffer),
+            News::Nothing => return Ok(None),
+        };
+        Ok(Some(heard))
     }
 
     /// Something that gives orders from any thread.

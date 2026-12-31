@@ -24,4 +24,10 @@
 
 `core` needs Rust 1.85 or later. On a Mac, `cargo test -p beonux-common` runs the tests that need no Linux; CI runs the others on x86 and Arm.
 
+## Why 100 percent
+
+The locked process reads what a stranger made, and three apps rest on this code. So the limit of `make coverage` is every line and every region, and not a number below it. With 95 percent, each change would need somebody to decide which lines may stay out, and those are the ones for a broken file or a full disk.
+
+A line that no test can reach is written in another way or taken out. The number says only that each line ran. Whether the answer was right is for the tests themselves, the fuzzer and the proofs.
+
 [Architecture](docs/ARCHITECTURE.md) says how the parts fit together, the [threat model](docs/THREAT_MODEL.md) what they protect against, the [plan](docs/IMPLEMENTATION-PLAN.md) what is left, and [AGENTS.md](AGENTS.md) has the rules of the repository.

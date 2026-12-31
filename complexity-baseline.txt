@@ -4,8 +4,3 @@
 # Functions over the limits of scripts/complexity_check.py when the gate was
 # added. None may get worse, and the list only gets shorter:
 # python3 -I scripts/complexity_check.py --update
-core/src/filter.rs::program halstead=36.2195
-core/src/handover/reader/cards.rs::place cyclomatic=11
-core/src/handover/reader/cards.rs::show cyclomatic=13
-core/src/handover/window.rs::event cyclomatic=13
-core/src/handover/words.rs::parts halstead=39.9259
