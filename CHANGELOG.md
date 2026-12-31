@@ -10,6 +10,7 @@
 
 ### Changes
 
+- The accent by day and the quiet text by night are a shade further from their ground, so words reach 7 to 1 under the pointer too.
 - The lock and the hand-over work on a Mac. The App Sandbox closes the reading process in, and the lock checks it before a file is read.
 - [USER-MANUAL.md](docs/USER-MANUAL.md) shows how to use the crates in an app. Its code also stands in the crates, where the tests run it.
 - The example `first_line` is a whole small program: a locked process reads a file for its window.

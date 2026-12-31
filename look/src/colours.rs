@@ -34,7 +34,7 @@ pub const DUSK: Colours = Colours {
     card: "#16172A",
     raised: "#1D1E33",
     text: "#F1F0F8",
-    quiet: "#B4B4CE",
+    quiet: "#B6B6CF",
     accent: "#ACB2FF",
     ink: "#0D0D18",
     danger: "#FFA9A3",
@@ -50,7 +50,7 @@ pub const PORCELAIN: Colours = Colours {
     raised: "#FFFFFF",
     text: "#2A2320",
     quiet: "#4A403A",
-    accent: "#3E429A",
+    accent: "#393D8F",
     ink: "#FFFFFF",
     danger: "#8C1D18",
     edge: "#85776B",
@@ -121,6 +121,21 @@ pub(crate) mod tests {
                 holds(theme.edge, ground, 3.0);
             }
             holds(theme.ink, theme.accent, 7.0);
+        }
+    }
+
+    /// A row under the pointer takes 8 % of the accent, and its words stay as easy to read.
+    #[test]
+    fn text_reaches_aaa_under_the_pointer() {
+        for theme in [DUSK, PORCELAIN] {
+            for ground in [theme.page, theme.card, theme.raised] {
+                let (over, under) = (parts(theme.accent), parts(ground));
+                let tinted = std::array::from_fn(|i| over[i] * 0.08 + under[i] * 0.92);
+                for words in [theme.text, theme.quiet, theme.accent] {
+                    let found = contrast(parts(words), tinted);
+                    assert!(found >= 7.0, "{words} on {ground}: {found}");
+                }
+            }
         }
     }
 
