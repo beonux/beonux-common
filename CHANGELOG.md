@@ -2,6 +2,16 @@
 
 ## [0.0.1] - Unreleased
 
+### Highlights
+
+* **A lock for readers**: an app that opens the file of a stranger reads it in a process that has given up everything else.
+* **One look**: buttons, fields, lists and menus that are the same in every Beonux app.
+* **Few packages**: the lock and the translations use nothing from outside.
+
+### Changes
+
+- A release is described in the layout of the organisation: highlights, changes, checksums.
+- `KEYS.asc` has the owner's keys, and `docs/VERIFYING.md` says how to check a commit, a tag and a file with them.
 - `docs/DEPENDENCIES.md` gives the reason for each package from elsewhere, and `make dependencies` fails when one has none. A security
   report gets an answer within 14 days.
 - A check for functions that are hard to read (`make complexity`). Five are over a limit; they are listed, and may not get
