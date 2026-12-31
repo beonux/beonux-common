@@ -75,7 +75,7 @@ beonux-common = { git = "https://github.com/beonux/beonux-common" }
 
 | Part | Needs |
 | :--- | :--- |
-| The lock and the hand-over | Linux 6.2 or later on a 64-bit Intel, AMD or Arm processor, and Rust 1.85 |
+| The lock and the hand-over | Linux 6.2 or later on a 64-bit Intel, AMD or Arm processor, or a Mac with an Apple processor, and Rust 1.85 |
 | Fields and texts | Rust 1.85 |
 | Look | GTK 4.16 or later and Rust 1.92 |
 
@@ -206,6 +206,8 @@ lock(&rules)?; // from here on there is no way back
 
 It uses Landlock and seccomp, two parts of Linux, and calls them directly: the crate needs no other package. It needs Linux 6.2 or later on a 64-bit Intel, AMD or Arm processor. On an older one `lock` says no, and the app must not read the file.
 
+On a Mac the system closes the process in when it starts, if the program is signed with the App Sandbox and no other right. `lock` then tries the network and a folder outside. If one of them is open it says no. Afterwards it gives up two more rights: to start a program, and to write a file. `read` and `devices` change nothing there. A picture on the graphics chip cannot be handed over on a Mac.
+
 What GStreamer needs to play a film behind this lock, tried on one AMD computer with GStreamer 1.28.10; other graphics chips were not tried:
 
 | Rule | With the processor | With the graphics chip, in addition |
@@ -309,7 +311,8 @@ There are no settings and no files to edit. An app names what its locked process
 
 ## When not to use beonux-common
 
-- **On an older Linux, on Windows or on a Mac.** The lock needs Linux 6.2 or later. On an older one `lock` says no, and the app must not read the file.
+- **On an older Linux or on Windows.** The lock needs Linux 6.2 or later, or a Mac. On an older Linux `lock` says no, and the app must not read the file.
+- **In a Mac program without a signature.** `lock` says no there, because only the App Sandbox closes a process in.
 - **To limit how much a process uses.** A locked process may use as much memory and processor as Linux gives it.
 - **Where nothing may change.** This is in preparation, and names can still change.
 
@@ -344,7 +347,7 @@ And [one](proofs/CommonProofs/Lock/Filter.lean) about a model of the filter for 
 - A call of the table never gets through, nor does one that Linux added after the last one that was looked at.
 - `clone` starts no new process, no socket is made that sends letters to any address, no signal goes to another process, and nobody gets an order but terminals and the graphics chip.
 
-The rules for files (Landlock) are kept by Linux and are tested, not proved.
+The rules for files (Landlock) are kept by Linux and are tested, not proved. So is the App Sandbox on a Mac: no proof covers it.
 
 `make anneal` checks the compiled Rust of two decisions with [Anneal](proofs/anneal/):
 

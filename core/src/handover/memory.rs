@@ -3,6 +3,8 @@
 // Calls to the kernel that no safe function offers: one of the named exceptions.
 #![allow(unsafe_code)]
 
+#[cfg(target_os = "macos")]
+use std::ffi::CString;
 use std::ffi::{c_char, c_int, c_long, c_uint, c_void};
 use std::fs::File;
 use std::io::{Error, Result};
@@ -12,14 +14,21 @@ use std::process::Command;
 use std::ptr::NonNull;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+#[cfg(target_os = "linux")]
 const CLOSE_ON_START: c_uint = 1;
+#[cfg(target_os = "linux")]
 const ALLOW_SEALING: c_uint = 2;
 
 const SET_FLAGS: c_int = 2;
 const CLOSED_ON_START: c_int = 1;
+#[cfg(target_os = "linux")]
 const ADD_SEALS: c_int = 1033;
 /// Not shorter, not longer, and no seal can be added or taken away.
+#[cfg(target_os = "linux")]
 const FIXED: c_int = 0b111;
+/// To read and write, made now, and an error when there is one already.
+#[cfg(target_os = "macos")]
+const NEW: c_int = 0x0002 | 0x0200 | 0x0800;
 
 const READ: c_int = 1;
 const WRITE: c_int = 2;
@@ -29,7 +38,14 @@ const SHARED: c_int = 1;
 const NAME: &str = "BEONUX_OPEN_FILES";
 
 unsafe extern "C" {
+    #[cfg(target_os = "linux")]
     fn memfd_create(name: *const c_char, flags: c_uint) -> c_int;
+    #[cfg(target_os = "macos")]
+    fn shm_open(name: *const c_char, how: c_int, ...) -> c_int;
+    #[cfg(target_os = "macos")]
+    fn shm_unlink(name: *const c_char) -> c_int;
+    #[cfg(target_os = "macos")]
+    fn getdtablesize() -> c_int;
     fn fcntl(file: c_int, order: c_int, ...) -> c_int;
     fn mmap(at: *mut c_void, bytes: usize, may: c_int, flags: c_int, file: c_int, start: c_long) -> *mut c_void;
     fn munmap(at: *mut c_void, bytes: usize) -> c_int;
@@ -43,7 +59,38 @@ fn checked(answer: c_int) -> Result<c_int> {
     }
 }
 
+/// Memory of a fixed size that another process can map as well. macOS lets such a memory get its size once and never
+/// again, and rounds it up to whole pages.
+#[cfg(target_os = "macos")]
+pub(super) fn sealed(bytes: usize) -> Result<OwnedFd> {
+    let file = nameless()?;
+    file.set_len(bytes as u64)?;
+    Ok(file.into())
+}
+
+/// A new memory that has lost its name again, so no other program can find it.
+#[cfg(target_os = "macos")]
+fn nameless() -> Result<File> {
+    static MADE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let name = format!(
+        "/beonux-{}-{}",
+        std::process::id(),
+        MADE.fetch_add(1, Ordering::Relaxed)
+    );
+    let name = CString::new(name)?;
+    // SAFETY: the name ends with a zero and lives through the call. Only this user may open it.
+    let number = checked(unsafe { shm_open(name.as_ptr(), NEW, 0o600 as c_uint) })?;
+    // SAFETY: the system has just made this open file, and nobody else has it.
+    let file = unsafe { File::from_raw_fd(number) };
+    // SAFETY: as above.
+    checked(unsafe { shm_unlink(name.as_ptr()) })?;
+    // SAFETY: only numbers are passed, and the file is open.
+    checked(unsafe { fcntl(number, SET_FLAGS, CLOSED_ON_START) })?;
+    Ok(file)
+}
+
 /// Memory of a fixed size that another process can map as well.
+#[cfg(target_os = "linux")]
 pub(super) fn sealed(bytes: usize) -> Result<OwnedFd> {
     // SAFETY: the name ends with a zero and lives for ever, and the kernel only reads it.
     let number = checked(unsafe { memfd_create(c"beonux-handover".as_ptr(), CLOSE_ON_START | ALLOW_SEALING) })?;
@@ -124,13 +171,26 @@ pub fn hand(command: &mut Command, files: Vec<OwnedFd>) {
     let numbers: Vec<String> = files.iter().map(|file| file.as_raw_fd().to_string()).collect();
     command.env(NAME, numbers.join(","));
     let keep_open = move || {
+        #[cfg(target_os = "macos")]
+        close_all_on_start();
         files.iter().try_for_each(|file| {
             // SAFETY: only numbers are passed, and the file is open.
             checked(unsafe { fcntl(file.as_raw_fd(), SET_FLAGS, 0 as c_int) }).map(drop)
         })
     };
-    // SAFETY: between the start and the new program this only calls fcntl, which is allowed there.
+    // SAFETY: between the start and the new program this only gives orders to the kernel, which is allowed there.
     unsafe { command.pre_exec(keep_open) };
+}
+
+/// No open file of this process goes on into the next program, also none that a library has left open. The lock of
+/// Linux closes them later. On a Mac the system closes the new program in, and does not look at its open files.
+#[cfg(target_os = "macos")]
+fn close_all_on_start() {
+    // SAFETY: it takes nothing and only says a number.
+    for number in 3..unsafe { getdtablesize() } {
+        // SAFETY: only numbers are passed. One that is not open gives an error, which says nothing here.
+        unsafe { fcntl(number, SET_FLAGS, CLOSED_ON_START) };
+    }
 }
 
 /// The open files from [`hand`].
@@ -180,8 +240,16 @@ mod tests {
     #[test]
     fn the_size_can_never_change() {
         let file = File::from(sealed(5000).unwrap());
-        assert_eq!(file.metadata().unwrap().len(), 5000);
-        assert!(file.set_len(10).is_err() && file.set_len(9000).is_err());
+        let bytes = file.metadata().unwrap().len();
+        // A Mac rounds up to whole pages, which are larger with an Apple processor.
+        const WHOLE: [u64; 2] = if cfg!(target_os = "macos") {
+            [8192, 16_384]
+        } else {
+            [5000, 5000]
+        };
+        assert!(WHOLE.contains(&bytes), "{bytes}");
+        assert!(file.set_len(10).is_err() && file.set_len(90_000).is_err());
+        #[cfg(target_os = "linux")]
         // SAFETY: only numbers are passed, and the file is open.
         assert!(checked(unsafe { fcntl(file.as_raw_fd(), ADD_SEALS, 8 as c_int) }).is_err());
     }
@@ -197,7 +265,7 @@ mod tests {
         let mut seen = [0; 3];
         ours.read(97, &mut seen);
         assert_eq!(&seen, b"\0xy");
-        assert!(Shared::new(&file, 101, false).is_err());
+        assert!(Shared::new(&file, 100_000, false).is_err());
         assert!(std::panic::catch_unwind(|| ours.read(98, &mut [0; 3])).is_err());
         assert!(std::panic::catch_unwind(|| theirs.write(101, b"")).is_err());
         assert!(std::panic::catch_unwind(|| theirs.write(98, b"xyz")).is_err());

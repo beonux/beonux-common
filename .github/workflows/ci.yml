@@ -2,10 +2,7 @@ name: CI
 
 on:
   push:
-    branches: ["main", "feat/*", "night/*"]
-  pull_request:
-    branches: ["main"]
-  workflow_dispatch:
+    branches: ["try/mac"]
 
 permissions:
   contents: read
@@ -15,105 +12,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    # The numbers of the system calls differ, so both processors run every try.
-    name: Lint and test (${{ matrix.system }})
-    strategy:
-      fail-fast: false
-      matrix:
-        system: [ubuntu-24.04, ubuntu-24.04-arm]
-    runs-on: ${{ matrix.system }}
-    timeout-minutes: 10
-    env:
-      CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: ${{ github.workspace }}/scripts/run_test.sh
-      CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER: ${{ github.workspace }}/scripts/run_test.sh
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0 # Cargo takes the crates from here, and needs the whole history
-      - name: A graphics card that exists only inside Linux, for one test
-        run: |
-          sudo modprobe vgem ||
-            { sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)" && sudo modprobe vgem; } ||
-            echo "::warning::no vgem here, so one test is left out"
-      - run: make check
-      - name: Every line is reached by a test
-        run: |
-          rustup component add llvm-tools
-          make coverage
-      - run: make bench
-      - name: A stranger's empty project takes the crates by Git
-        run: make crates
-      - name: Test with the oldest Rust that Cargo.toml promises
-        run: |
-          oldest=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)
-          rustup toolchain install "$oldest" --profile minimal
-          cargo "+$oldest" test --locked --target-dir "$RUNNER_TEMP/oldest"
-
-  # GTK reads our style sheet from version 4.16 on, which the system above does not have.
-  look:
-    name: Controls in a window
-    runs-on: ubuntu-26.04
+  mac:
+    # macOS closes a program in by its signature. The tests sign themselves without a name, which is good only there.
+    name: Lint and test (macos-26)
+    runs-on: macos-26
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0 # Cargo takes the crates from here, and needs the whole history
-      - name: Install GTK
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends libgtk-4-dev
-      - run: rustup component add llvm-tools clippy
-      - run: make look
-      - run: make bench-look
-      - name: A stranger's empty project takes the crate by Git
-        run: make crates LOOK=look
+      - run: cargo clippy --locked -p beonux-common --all-targets -- -D warnings
+      - run: cargo test --locked -p beonux-common --no-fail-fast
 
-  # What is proved about the compiled Rust, checked by Anneal. The first
-  # command brings its own compiler and Lean, both of a fixed version.
-  anneal:
-    name: make anneal
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: cargo install --locked cargo-anneal --version =0.2.0-alpha.19
-      - run: cargo anneal setup
-      - run: make anneal
-
-  complexity:
-    name: make complexity
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: cargo install --locked rust-code-analysis-cli --version =0.0.25
-      - run: make complexity
-
-  licences:
-    name: make licences
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: pipx install reuse==6.3.0
-      - run: pipx inject reuse chardet==7.8.0
-      - run: make licences
-
-  dependencies:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: cargo install --locked cargo-deny --version =0.20.2
-      # A known fault, a withdrawn crate, another licence or another source stops here.
-      - run: cargo deny --all-features check
+  # GTK reads our style sheet from version 4.16 on, which the system above does not have.

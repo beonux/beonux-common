@@ -28,6 +28,10 @@ The border runs between the reading process and the window. [Figure 1 of the arc
 | T14 | It watches a folder to learn the names of files, or reads the notes on a file | The calls are refused | [lock.rs](../core/tests/lock.rs) |
 | T15 | A package from outside brings something bad | `core` and `texts` use none; `cargo deny` checks those of `look` | [Cargo.lock](../Cargo.lock), [deny.toml](../deny.toml) |
 
+## On a Mac
+
+macOS closes the reading process in at its start, through the App Sandbox in the signature of the program. The lock checks that this happened and takes two more rights away ([mac.rs](../core/src/lock/mac.rs)). Each way of the table that a Mac has is tried free and locked in ([lock_mac.rs](../core/tests/support/lock_mac.rs)). T4, T6, T10 and T13 speak of Linux alone.
+
 ## What is not stopped
 
 - **The processor and the memory.** A locked process may use as much of both as Linux gives it. The app has to end it.
@@ -38,6 +42,8 @@ The border runs between the reading process and the window. [Figure 1 of the arc
 - **How the shared open file is used.** The window and the locked process share one open file, and so its place and its flags. The window must not trust either of them.
 - **A device that does more than draw.** Name only the part of the graphics chip that draws (`renderD*`), and never the one that also sets the screen (`card*`).
 - **An older Linux.** Landlock 3 came with Linux 6.2. On an older one `lock` fails, and the app opens no file.
+- **On a Mac, the parts of the system.** The App Sandbox lets a program read them, and the files of its own app.
+- **On a Mac, a wrong signature with one right too many.** The lock tries the network and one folder. It cannot see that a signature opens another folder.
 - **The Landlock rules are tested, not proved.** The proofs cover the filter of the calls.
 
 ## Reports

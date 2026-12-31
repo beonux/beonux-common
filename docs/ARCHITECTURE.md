@@ -34,7 +34,7 @@ Figure 1. How a piece of a file reaches a window. The process that reads the fil
 
 | Crate | What is in it | Runs on |
 | :--- | :--- | :--- |
-| `core` | The lock, the hand-over, and the reading of fields | Linux; the rules also elsewhere ([lib.rs](../core/src/lib.rs)) |
+| `core` | The lock, the hand-over, and the reading of fields | Linux and macOS; the rules also elsewhere ([lib.rs](../core/src/lib.rs)) |
 | `texts` | The words of a program in the language of the person | anywhere |
 | `look` | Buttons, menus, colours and the style of Beonux for GTK | Linux with GTK |
 
@@ -59,7 +59,7 @@ Figure 1. How a piece of a file reaches a window. The process that reads the fil
 
 ## What the code may not do
 
-- Unsafe Rust is in three files: [lock.rs](../core/src/lock.rs), [memory.rs](../core/src/handover/memory.rs) and [passing.rs](../core/src/handover/passing.rs). They speak with Linux.
+- Unsafe Rust is in four files: [lock.rs](../core/src/lock.rs), [mac.rs](../core/src/lock/mac.rs), [memory.rs](../core/src/handover/memory.rs) and [passing.rs](../core/src/handover/passing.rs). They speak with the system.
 - Everything that decides something is outside of them, and is proved or fuzzed.
 
 ## What checks it

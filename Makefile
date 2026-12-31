@@ -1,9 +1,9 @@
 .PHONY: check pages complexity licences look bench bench-look crates test seeds fuzz coverage lean anneal dependencies
 
-# The lock works on Linux only. On a Mac this checks the filter alone.
+# On a Mac the tests sign small apps for this computer alone.
 check: seeds pages dependencies
 	@python3 scripts/check_names.py
-	@python3 -I scripts/check_unsafe.py core/src/lock.rs core/src/handover/memory.rs core/src/handover/passing.rs \
+	@python3 -I scripts/check_unsafe.py core/src/lock.rs core/src/lock/mac.rs core/tests/support/lock_mac.rs core/src/handover/memory.rs core/src/handover/passing.rs \
 		core/tests/support/buffer.rs core/tests/support/stuck.rs core/tests/handover.rs core/tests/lock.rs
 	@cargo fmt --all --check
 	@cargo fmt --manifest-path fuzz/Cargo.toml -- --check

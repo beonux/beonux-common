@@ -17,7 +17,7 @@ fn main() -> std::io::Result<()> {
 
 #[cfg(not(target_os = "linux"))]
 fn main() {
-    println!("The lock and the hand-over need Linux.");
+    println!("This example is for Linux. On a Mac the reader needs a signature: see docs/USER-MANUAL.md.");
 }
 
 #[cfg(target_os = "linux")]
