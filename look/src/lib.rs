@@ -6,6 +6,24 @@
 //! in one way for all apps: [`button`], [`field`], [`choice`], [`row`], [`way`] and [`menu`].
 //! `docs/CONTROLS.md` says which one is for what.
 //!
+//! ```rust,no_run
+//! use beonux_look::{button, menu, style};
+//! use gtk::prelude::*;
+//!
+//! let app = gtk::Application::new(Some("org.example.Notes"), Default::default());
+//! app.connect_startup(|_| style::install("")); // here goes the style sheet of your app
+//! app.connect_activate(|app| {
+//!     let lines = [menu::Line { symbol: "document-open-symbolic", name: "Open", keys: "Ctrl O", action: "win.open" }];
+//!     let bar = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+//!     bar.append(&menu::of("Menu", &lines));
+//!     bar.append(&button::round("list-add-symbolic", "New note"));
+//!     let window = gtk::ApplicationWindow::builder().application(app).title("Notes").child(&bar).build();
+//!     window.add_css_class("beonux");
+//!     window.present();
+//! });
+//! app.run();
+//! ```
+//!
 //! The licence of this crate does not cover the Beonux symbol, the "b" that [`button::logo`] draws
 //! from `src/logo.path`. It is a mark: copyright Sebastien Rousseau, all rights reserved. An app
 //! that is not a part of Beonux shows a symbol of its own on its menu button.

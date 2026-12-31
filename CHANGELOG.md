@@ -10,6 +10,8 @@
 
 ### Changes
 
+- [USER-MANUAL.md](docs/USER-MANUAL.md) shows how to use the crates in an app. Its code also stands in the crates, where the tests run it.
+- The example `first_line` is a whole small program: a locked process reads a file for its window.
 - A release has its list of parts as CycloneDX too, beside SPDX. Tests hold the text of a release, both lists and the form of the pages.
 - [COMPARISON.md](docs/COMPARISON.md) has the steps for people who come from another crate.
 - CI checks the form of every page.

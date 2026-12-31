@@ -9,6 +9,7 @@ check: seeds pages dependencies
 	@cargo fmt --manifest-path fuzz/Cargo.toml -- --check
 	@cargo clippy --locked --all-targets -- -D warnings
 	@cargo test --locked
+	@[ "$$(uname)" != Linux ] || [ "$$(cargo run -q --locked --example first_line -- LICENSE)" = "$$(head -n 1 LICENSE)" ]
 
 # The links between our own files, one version in all places, and no package more than before.
 pages:
@@ -30,6 +31,7 @@ test: check
 # The controls of the windows. Needs libgtk-4-dev 4.16 or later, and xvfb for a screen that nobody sees.
 look:
 	@cargo clippy --locked -p beonux-look --all-targets -- -D warnings
+	@cargo test --locked -q -p beonux-look --doc
 	@mkdir -p target/schemas && glib-compile-schemas --strict --targetdir=target/schemas look/tests/schemas
 	@GDK_BACKEND=x11 GSK_RENDERER=cairo GSETTINGS_BACKEND=memory GTK_A11Y=none \
 		GSETTINGS_SCHEMA_DIR=$(CURDIR)/target/schemas xvfb-run -a bash scripts/coverage.sh -p beonux-look

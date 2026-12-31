@@ -5,6 +5,17 @@
 //! text that is not in it stays English. The table is read once and never changes: whole
 //! texts are found by name, and the few with a gap, such as "Page {} of {}", are tried one
 //! after another. `{*}` in the French text is a gap whose content is looked up as well.
+//!
+//! ```rust
+//! use beonux_texts::Language;
+//!
+//! const FRENCH: &str = "Open = Ouvrir\nPage {} of {} = Page {} sur {}";
+//!
+//! let language = Language::new("fr_FR.UTF-8", FRENCH);
+//! assert_eq!(language.say("Open"), "Ouvrir");
+//! assert_eq!(language.say("Page 2 of 9"), "Page 2 sur 9");
+//! assert_eq!(language.say("Close"), "Close"); // not in the table
+//! ```
 
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]

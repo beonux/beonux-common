@@ -64,7 +64,7 @@
 
 ```toml
 [dependencies]
-beonux-common = { git = "https://github.com/beonux/beonux-common", branch = "feat/v0.0.1" }
+beonux-common = { git = "https://github.com/beonux/beonux-common" }
 ```
 
 `beonux-texts` and `beonux-look` are crates of their own in the same repository.
@@ -297,6 +297,7 @@ There are no settings and no files to edit. An app names what its locked process
 
 | Example | What it shows |
 | :--- | :--- |
+| [core/examples/first_line.rs](core/examples/first_line.rs) | A whole small program: a locked process reads a file for its window |
 | [look/examples/show.rs](look/examples/show.rs) | The buttons: `cargo run -p beonux-look --example show` |
 | [look/examples/pictures.rs](look/examples/pictures.rs) | A picture of every control, light and dark |
 | [core/tests/lock.rs](core/tests/lock.rs) | Each thing that a locked process may and may not do |
@@ -362,6 +363,7 @@ Report vulnerabilities according to [`SECURITY.md`](SECURITY.md).
 
 ## Documentation
 
+- [User manual](docs/USER-MANUAL.md): how to use the crates in your app
 - [Architecture](docs/ARCHITECTURE.md): how the parts fit together
 - [Controls](docs/CONTROLS.md): how every button, field and list looks and behaves
 - [Threat model](docs/THREAT_MODEL.md): what they protect against, and what not

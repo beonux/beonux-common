@@ -43,7 +43,7 @@ The oldest Rust goes up only when a release says so in the changelog.
 
 ```toml
 [dependencies]
-beonux-common = { git = "https://github.com/beonux/beonux-common", branch = "feat/v0.0.1" }
+beonux-common = { git = "https://github.com/beonux/beonux-common" }
 ```
 
 `make crates` does this with an empty project and the last commit, and builds it. CI runs it for all three crates, on Intel, AMD and Arm.
