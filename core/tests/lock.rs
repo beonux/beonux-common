@@ -12,8 +12,17 @@ fn main() {
     linux::main();
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "macos")]
+fn main() {
+    mac::main();
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 fn main() {}
+
+#[cfg(target_os = "macos")]
+#[path = "support/lock_mac.rs"]
+mod mac;
 
 #[cfg(target_os = "linux")]
 // Calls to the kernel that no safe function offers: one of the named exceptions.

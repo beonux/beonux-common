@@ -28,3 +28,6 @@ pub mod filter;
 pub mod handover;
 #[cfg(target_os = "linux")]
 pub mod lock;
+#[cfg(target_os = "macos")]
+#[path = "lock/mac.rs"]
+pub mod lock;

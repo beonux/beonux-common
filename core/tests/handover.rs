@@ -7,22 +7,30 @@
 #![deny(unsafe_code)]
 #![warn(missing_docs)]
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 fn main() {
-    linux::main();
+    tries::main();
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 fn main() {}
 
-#[cfg(target_os = "linux")]
+#[cfg(target_os = "macos")]
+#[path = "support/signed.rs"]
+mod signed;
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[path = "support/limits.rs"]
+mod limits;
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 // Calls to the kernel that no safe function offers: one of the named exceptions.
 #[allow(unsafe_code)]
-mod linux {
-    use std::fs::File;
+mod tries {
     use std::io::{ErrorKind, Write};
     use std::os::fd::{AsRawFd, OwnedFd, RawFd};
     use std::os::unix::net::UnixStream;
+    use std::path::PathBuf;
     use std::process::Command;
     use std::sync::mpsc;
     use std::thread;
@@ -31,6 +39,8 @@ mod linux {
     use beonux_common::handover::words::{Buffer, Order, Picture, Piece, Points, Samples, Sound, Word, Wrong};
     use beonux_common::handover::{Event, Handover, Held, Orders, Reader, Window, hand, received};
     use beonux_common::lock::{Rules, lock};
+
+    use super::limits;
 
     const PLACES: u8 = 3;
     const SIZE: usize = 5056;
@@ -56,8 +66,8 @@ mod linux {
     pub fn main() {
         match std::env::args().nth(1).as_deref() {
             None => {}
-            Some("no room") => return no_room(),
-            Some("no memory") => return no_memory(),
+            Some("no room") => return limits::no_room(),
+            Some("no memory") => return limits::no_memory(),
             Some("wrong files") => return assert!(received().is_err()),
             Some(_) => return locked_process(),
         }
@@ -76,7 +86,7 @@ mod linux {
             ("open files are taken once", taken_once),
             ("files that nobody handed over are refused", wrong_files),
             ("a buffer that does not come ends the film", no_buffer),
-            ("a process with no room for a file gets an error", limits),
+            ("a process with no room for a file gets an error", limits::limits),
         ];
         for (name, attempt) in tries {
             attempt();
@@ -128,6 +138,8 @@ mod linux {
             ..Rules::default()
         })
         .unwrap();
+        // On a Mac the lock has just tried it.
+        #[cfg(target_os = "linux")]
         assert!(std::fs::File::open("/etc/hostname").is_err(), "the lock is open");
         let files: [OwnedFd; 3] = files.try_into().unwrap();
         let (reader, mut orders) = Reader::new(files, PLACES, SIZE).unwrap();
@@ -145,9 +157,21 @@ mod linux {
         listener.join().unwrap(); // the window is gone
     }
 
+    /// This program, as it can be locked in.
+    #[cfg(target_os = "linux")]
+    fn lockable() -> PathBuf {
+        std::env::current_exe().unwrap()
+    }
+
+    #[cfg(target_os = "macos")]
+    fn lockable() -> PathBuf {
+        let home = std::env::temp_dir().join(format!("beonux-handover-{}", std::process::id()));
+        crate::signed::closed_copy(&home)
+    }
+
     fn two_processes() {
         let Handover { mut window, files } = Handover::new(PLACES, SIZE).unwrap();
-        let mut command = Command::new(std::env::current_exe().unwrap());
+        let mut command = Command::new(lockable());
         hand(command.arg("locked"), files.into());
         let mut child = command.spawn().unwrap();
         drop(command); // it still holds the ends of the other side
@@ -410,11 +434,13 @@ mod linux {
             assert_eq!(Handover::new(count, size).unwrap_err().kind(), ErrorKind::InvalidInput);
         }
         let both = Handover::new(1, 128).unwrap();
-        assert!(Reader::new(both.files, 2, 128).is_err(), "the memory is shorter");
+        // A Mac rounds the memory up to whole pages, so one place more could still fit.
+        assert!(Reader::new(both.files, 32, 1024).is_err(), "the memory is shorter");
         let both = Handover::new(1, 128).unwrap();
         assert!(Reader::new(both.files, 0, 128).is_err(), "there is no place");
-        // Linux has no room for this one in the addresses of a process.
-        assert_eq!(Handover::new(1, 1 << 60).unwrap_err().kind(), ErrorKind::OutOfMemory);
+        // There is no room for this one in the addresses of a process.
+        let error = Handover::new(1, 1 << 60).unwrap_err();
+        assert!(cfg!(target_os = "macos") || error.kind() == ErrorKind::OutOfMemory);
         // The place for a picture of 16384 x 16384 with 10 bits costs nothing while it is empty.
         assert!(Handover::new(4, 805_306_368).is_ok());
     }
@@ -445,52 +471,5 @@ mod linux {
             let error = window.hear().unwrap_err();
             assert_eq!(error.get_ref().unwrap().downcast_ref(), Some(&Wrong::Word));
         }
-    }
-
-    /// Linux holds each of these processes to less than it needs.
-    fn limits() {
-        for (limit, how) in [
-            ("ulimit -n 64", "no room"),
-            ("trap '' XFSZ; ulimit -f 100000", "no memory"),
-        ] {
-            let mut shell = Command::new("sh");
-            shell.args(["-c", &format!("{limit}; exec \"$0\" \"$1\"")]);
-            shell.arg(std::env::current_exe().unwrap()).arg(how);
-            assert!(shell.status().unwrap().success(), "{how}");
-        }
-    }
-
-    /// No file may be so large, and so the memory cannot get its size.
-    fn no_memory() {
-        assert!(Handover::new(PLACES, SIZE).is_ok());
-        let error = Handover::new(PLACES, 1 << 30).unwrap_err();
-        assert_eq!(error.kind(), ErrorKind::FileTooLarge);
-    }
-
-    /// Whether it works with room for so many more open files.
-    fn works_with(free: usize, work: impl FnOnce() -> bool) -> bool {
-        let mut all: Vec<File> = std::iter::from_fn(|| File::open("/dev/null").ok()).collect();
-        all.truncate(all.len() - free);
-        work()
-    }
-
-    /// Each step that opens a file fails once, and nothing else goes wrong.
-    fn no_room() {
-        let window = |free| works_with(free, || Handover::new(PLACES, SIZE).is_ok());
-        let reader = |free| {
-            let files = Handover::new(PLACES, SIZE).unwrap().files;
-            works_with(free, || Reader::new(files, PLACES, SIZE).is_ok())
-        };
-        let cards = |free| {
-            let mut window = Handover::new(PLACES, SIZE).unwrap().window;
-            works_with(free, || window.open_cards().is_ok())
-        };
-        let least = |works: &dyn Fn(usize) -> bool| {
-            let all: Vec<bool> = (0..12).map(works).collect();
-            assert!(all.is_sorted() && all[11], "{all:?}");
-            all.iter().filter(|works| !**works).count()
-        };
-        // The memory, its second handle while it is measured, and two sockets with two ends.
-        assert_eq!((least(&window), least(&reader), least(&cards)), (6, 1, 2));
     }
 }

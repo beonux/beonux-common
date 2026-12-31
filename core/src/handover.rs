@@ -15,18 +15,21 @@ pub mod desk;
 mod taken;
 pub mod words;
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 mod memory;
 #[cfg(target_os = "linux")]
 mod passing;
-#[cfg(target_os = "linux")]
+#[cfg(target_os = "macos")]
+#[path = "handover/passing/mac.rs"]
+mod passing;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 mod reader;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 mod window;
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub use memory::{hand, received};
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub use reader::{Cards, Orders, Reader, Room, Shown};
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub use window::{Event, Handover, Held, HeldCard, Remote, Window};

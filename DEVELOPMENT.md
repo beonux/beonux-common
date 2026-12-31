@@ -4,7 +4,7 @@
 
 | Command | What it does | Needs |
 | :--- | :--- | :--- |
-| `make check` | Format, lint and tests of `core` and `texts` | Rust; Linux for the lock and the hand-over |
+| `make check` | Format, lint and tests of `core` and `texts` | Rust, on Linux or a Mac |
 | `make pages` | Follows the links between our own files, and holds the version and the number of packages; part of `make check` | Python 3 |
 | `make licences` | Every file names its licence | reuse |
 | `make complexity` | Measures how hard each function is to read, and stops at a new one over a limit | rust-code-analysis-cli 0.0.25 |
@@ -22,7 +22,7 @@
 
 `scripts/release.sh beonux-common source` writes the archives of a release into `dist/` and sends nothing. The workflow Release does the same when it is started by hand; only a signed tag makes a draft.
 
-`core` needs Rust 1.85 or later. On a Mac, `cargo test -p beonux-common` runs the tests that need no Linux; CI runs the others on x86 and Arm.
+`core` needs Rust 1.85 or later. On a Mac, `cargo test -p beonux-common` tries the lock and the hand-over too: it makes small apps in the temporary folder and signs them for this computer alone. CI runs the tests on Linux with x86 and Arm, and on a Mac.
 
 ## Why 100 percent
 

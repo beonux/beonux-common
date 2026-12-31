@@ -33,7 +33,7 @@ The last line asks GitHub whether our release workflow built the file.
 
 | Crate | Oldest Rust | Needs |
 | :--- | :--- | :--- |
-| `beonux-common` | 1.85, that of Debian Stable | Linux 6.2 or later; no other crate |
+| `beonux-common` | 1.85, that of Debian Stable | Linux 6.2 or later, or macOS; no other crate |
 | `beonux-texts` | 1.85 | no other crate |
 | `beonux-look` | 1.92 | GTK 4.16 or later with its headers, and `gtk4` 0.11.5 |
 

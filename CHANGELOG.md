@@ -10,6 +10,7 @@
 
 ### Changes
 
+- The lock and the hand-over work on a Mac. The App Sandbox closes the reading process in, and the lock checks it before a file is read.
 - [USER-MANUAL.md](docs/USER-MANUAL.md) shows how to use the crates in an app. Its code also stands in the crates, where the tests run it.
 - The example `first_line` is a whole small program: a locked process reads a file for its window.
 - A release has its list of parts as CycloneDX too, beside SPDX. Tests hold the text of a release, both lists and the form of the pages.
