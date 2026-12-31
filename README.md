@@ -161,7 +161,7 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 
 ## Ecosystem comparison
 
-There is no comparison yet: nobody has measured beonux-common against another project. The [architecture](docs/ARCHITECTURE.md) says which parts of Linux it uses directly.
+[Coming from another crate](docs/COMPARISON.md) says when landlock, seccompiler or glycin is the better choice, and how to change. Nobody has measured beonux-common against them. The [architecture](docs/ARCHITECTURE.md) says which parts of Linux it uses directly.
 
 ---
 
@@ -318,7 +318,7 @@ There are no settings and no files to edit. An app names what its locked process
 
 [DEVELOPMENT.md](DEVELOPMENT.md) lists each command and what it needs.
 
-`make check` runs the lint and the tests. `core/tests/lock.rs` tries every row of its table twice: free, where it must work, and locked in. `core/tests/handover.rs` hands 300 pieces and a jump from a locked process to a window, and sends rubbish. `core/tests/card.rs` does the same with buffers from `/dev/udmabuf`, and says so when your computer does not let you use that. With the kernel module `vgem` it also tries a graphics card that never finishes a picture: the window waits as long as it allows, 20 ms in the test, and goes on with the next one. `make fuzz` sends random bytes to the words and the rules of the hand-over, and to the reader of the fields. `make bench` measures the hand-over, the lock and the fields, `make bench-look` the controls, and both fail when one part is slower than its limit. `make look` tries the controls in a real GTK on a screen that nobody sees. `make coverage` names each line and region that no test reaches, in the locked process too, and fails if there is one.
+`make check` runs the lint and the tests. `core/tests/lock.rs` tries every row of its table twice: free, where it must work, and locked in. `core/tests/handover.rs` hands 300 pieces and a jump from a locked process to a window, and sends rubbish. `core/tests/card.rs` does the same with buffers from `/dev/udmabuf`, and says so when your computer does not let you use that. With the kernel module `vgem` it also tries a graphics card that never finishes a picture: the window waits as long as it allows, 20 ms in the test, and goes on with the next one. `make fuzz` sends random bytes to the words and the rules of the hand-over, and to the reader of the fields. `make bench` measures the hand-over, the lock and the fields, `make bench-look` the controls, and both fail when one part is slower than its limit. `make look` tries the controls in a real GTK on a screen that nobody sees. `make crates` takes the crates by Git into an empty project and builds it. `make coverage` names each line and region that no test reaches, in the locked process too, and fails if there is one.
 
 ### What is proved
 
@@ -367,6 +367,7 @@ Report vulnerabilities according to [`SECURITY.md`](SECURITY.md).
 - [Threat model](docs/THREAT_MODEL.md): what they protect against, and what not
 - [Dependencies](docs/DEPENDENCIES.md): what comes from elsewhere, and why
 - [Check who signed it](docs/VERIFYING.md): commits, tags and files
+- [Coming from another crate](docs/COMPARISON.md): which one to choose, and how to change
 - [Decisions](docs/adr/README.md): what was decided, and why
 - [Plan](docs/IMPLEMENTATION-PLAN.md): what is done and what is left
 - [Packaging](docs/PACKAGING.md): what a distribution needs to know

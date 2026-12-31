@@ -39,6 +39,15 @@ The last line asks GitHub whether our release workflow built the file.
 
 The oldest Rust goes up only when a release says so in the changelog.
 
+## Take a crate into your own project
+
+```toml
+[dependencies]
+beonux-common = { git = "https://github.com/beonux/beonux-common", branch = "feat/v0.0.1" }
+```
+
+`make crates` does this with an empty project and the last commit, and builds it. CI runs it for all three crates, on Intel, AMD and Arm.
+
 ## Build and test without a network
 
 ```sh

@@ -1,4 +1,4 @@
-.PHONY: check pages complexity licences look bench bench-look test seeds fuzz coverage lean anneal dependencies
+.PHONY: check pages complexity licences look bench bench-look crates test seeds fuzz coverage lean anneal dependencies
 
 # The lock works on Linux only. On a Mac this checks the filter alone.
 check: seeds pages dependencies
@@ -13,6 +13,7 @@ check: seeds pages dependencies
 # The links between our own files, one version in all places, and no package more than before.
 pages:
 	@python3 -I scripts/check_links.py
+	@python3 -I scripts/check_form.py
 	@python3 -I scripts/check_versions.py
 
 # How hard each function is to read. Needs rust-code-analysis-cli.
@@ -31,6 +32,10 @@ look:
 	@mkdir -p target/schemas && glib-compile-schemas --strict --targetdir=target/schemas look/tests/schemas
 	@GDK_BACKEND=x11 GSK_RENDERER=cairo GSETTINGS_BACKEND=memory GTK_A11Y=none \
 		GSETTINGS_SCHEMA_DIR=$(CURDIR)/target/schemas xvfb-run -a bash scripts/coverage.sh -p beonux-look
+
+# Each crate, taken by Git into an empty project. With LOOK=look the one that needs GTK. It takes the last commit.
+crates:
+	@bash scripts/try_crates.sh $(LOOK)
 
 # How long each part takes. One that is slower than its limit stops it.
 bench:

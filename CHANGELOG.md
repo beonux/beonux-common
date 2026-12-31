@@ -10,6 +10,9 @@
 
 ### Changes
 
+- [COMPARISON.md](docs/COMPARISON.md) has the steps for people who come from another crate.
+- CI checks the form of every page.
+- `make crates` takes all three crates by Git into an empty project and builds it. CI runs it.
 - A release is described in the layout of the organisation: highlights, changes, checksums.
 - `KEYS.asc` has the owner's keys, and `docs/VERIFYING.md` says how to check a commit, a tag and a file with them.
 - `docs/DEPENDENCIES.md` gives the reason for each package from elsewhere, and `make dependencies` fails when one has none. A security

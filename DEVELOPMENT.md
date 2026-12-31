@@ -10,6 +10,7 @@
 | `make complexity` | Measures how hard each function is to read, and stops at a new one over a limit | rust-code-analysis-cli 0.0.25 |
 | `make look` | Lint and tests of the controls, on a screen that nobody sees | Linux, GTK 4.16 or later, xvfb |
 | `make coverage` | Names each line and region that no test reaches, and fails if there is one | Linux, and the llvm-tools of Rust |
+| `make crates` | Takes the last commit by Git into an empty project, as a stranger would, and builds it. `LOOK=look` does it with the controls | Linux, and GTK for the controls |
 | `make bench` | Measures the hand-over, the lock and the fields, and fails when one is slower than its limit | Linux |
 | `make bench-look` | The same for the controls | as `make look` |
 | `make seeds` | Replays every kept input through its fuzz target | a C++ compiler |

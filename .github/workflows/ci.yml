@@ -31,6 +31,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # Cargo takes the crates from here, and needs the whole history
       - name: A graphics card that exists only inside Linux, for one test
         run: |
           sudo modprobe vgem ||
@@ -42,6 +43,8 @@ jobs:
           rustup component add llvm-tools
           make coverage
       - run: make bench
+      - name: A stranger's empty project takes the crates by Git
+        run: make crates
       - name: Test with the oldest Rust that Cargo.toml promises
         run: |
           oldest=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)
@@ -57,6 +60,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # Cargo takes the crates from here, and needs the whole history
       - name: Install GTK
         run: |
           sudo apt-get update -qq
@@ -64,6 +68,8 @@ jobs:
       - run: rustup component add llvm-tools clippy
       - run: make look
       - run: make bench-look
+      - name: A stranger's empty project takes the crate by Git
+        run: make crates LOOK=look
 
   # What is proved about the compiled Rust, checked by Anneal. The first
   # command brings its own compiler and Lean, both of a fixed version.
