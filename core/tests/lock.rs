@@ -28,7 +28,7 @@ mod linux {
     use std::os::unix::ffi::OsStrExt;
     use std::os::unix::fs::{PermissionsExt, chown};
     use std::os::unix::net::{UnixDatagram, UnixListener, UnixStream};
-    use std::path::Path;
+    use std::path::{Path, PathBuf};
     use std::process::{Command, exit};
     use std::time::SystemTime;
 
@@ -214,13 +214,22 @@ mod linux {
     fn refused(number: usize) -> bool {
         let strange = [Path::new("/dev/null/a file has nothing in it")];
         let mut rules = Rules::default();
-        let mut open = Vec::new();
         match number {
             0 => rules.read = &strange,
             1 => rules.devices = &strange,
-            _ => open.extend(std::iter::from_fn(|| File::open("/dev/null").ok())),
+            _ => leave_no_room_for_a_file(),
         }
         lock(&rules).is_err()
+    }
+
+    /// Open files until this process may have no more. Without a limit of its own it could take every file that the
+    /// whole computer may open, and other programs would fail.
+    fn leave_no_room_for_a_file() {
+        let limit = [64_u64; 2];
+        // SAFETY: 7 is the number of open files, and the limit has room for both of its values.
+        answered(unsafe { prlimit(0, 7, limit.as_ptr(), std::ptr::null_mut()) }.into()).unwrap();
+        // The lock may close them, so they are never closed here.
+        std::iter::from_fn(|| File::open("/dev/null").ok()).for_each(std::mem::forget);
     }
 
     fn attempt(how: &str, number: usize, home: &Path) -> ! {
@@ -242,12 +251,7 @@ mod linux {
     }
 
     fn parent() {
-        let home = std::env::temp_dir().join(format!("beonux-lock-{}", std::process::id()));
-        fs::create_dir_all(home.join("open")).unwrap();
-        for (name, text) in [("open/a", "a"), ("secret", "s"), ("film", "film"), ("noted", "n")] {
-            fs::write(home.join(name), text).unwrap();
-        }
-        note(&home.join("noted")).unwrap();
+        let home = filled();
         let _socket = UnixListener::bind(home.join("socket")).unwrap();
         let _letters = UnixDatagram::bind(home.join("letters")).unwrap();
         for (name, number) in [("film", FILM), ("secret", LEFT_OVER)] {
@@ -268,29 +272,37 @@ mod linux {
         for (number, (name, _)) in all().enumerate() {
             let expected = (Some(0), Some((number >= MAY.len()).into()));
             let seen = (run("free", number), run("locked", number));
-            wrong += usize::from(seen != expected);
-            println!(
-                "{} {name}: free {:?}, locked {:?}",
-                if seen == expected { "ok   " } else { "WRONG" },
-                seen.0,
-                seen.1
-            );
+            let said = format!("{name}: free {:?}, locked {:?}", seen.0, seen.1);
+            wrong += tell(seen == expected, &said);
         }
         for (number, name) in ["a strange folder", "a strange device", "no room for a file"]
             .iter()
             .enumerate()
         {
             let seen = run("refused", number);
-            wrong += usize::from(seen != Some(0));
-            println!("{} {name}: {seen:?}", if seen == Some(0) { "ok   " } else { "WRONG" });
+            wrong += tell(seen == Some(0), &format!("{name}: {seen:?}"));
         }
         let thread = std::thread::spawn(|| lock(&Rules::default()).is_err());
         let refused = thread.join().unwrap();
-        println!(
-            "{} a second thread: refused {refused}",
-            if refused { "ok   " } else { "WRONG" }
-        );
+        wrong += tell(refused, &format!("a second thread: refused {refused}"));
         fs::remove_dir_all(&home).unwrap();
-        exit((wrong > 0 || !refused).into());
+        exit((wrong > 0).into());
+    }
+
+    /// A folder of our own with the files that the children try.
+    fn filled() -> PathBuf {
+        let home = std::env::temp_dir().join(format!("beonux-lock-{}", std::process::id()));
+        fs::create_dir_all(home.join("open")).unwrap();
+        for (name, text) in [("open/a", "a"), ("secret", "s"), ("film", "film"), ("noted", "n")] {
+            fs::write(home.join(name), text).unwrap();
+        }
+        note(&home.join("noted")).unwrap();
+        home
+    }
+
+    /// One line of the table, and 1 when it is wrong.
+    fn tell(is_right: bool, said: &str) -> usize {
+        println!("{} {said}", if is_right { "ok   " } else { "WRONG" });
+        usize::from(!is_right)
     }
 }
