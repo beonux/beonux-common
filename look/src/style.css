@@ -18,6 +18,8 @@ window.beonux {
 .name { font-weight: 500; }
 .heading { font-weight: 600; }
 .title { font-size: 21px; font-weight: 700; }
+/* Text that a person has marked to copy. */
+label > selection { background: var(--bx-accent); color: var(--bx-ink); }
 
 /* A round button with one symbol. The transparent border is there for the finger. */
 button.round {

@@ -26,3 +26,4 @@
 - Look: the light and the dark theme, the type, and round buttons with room for a finger, on the page or over a film.
 - Look: the Beonux symbol at the top left of a window opens the menu of the app, and so does F10.
 - A release on trial, with the source, all crates it needs, a list of parts and checksums, and a page for packagers.
+- Look: text that a person marks in a label stands on the accent colour. It was grey on grey.

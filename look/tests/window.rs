@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 
 use beonux_look::button::Weight;
 use beonux_look::choice::Choice;
+use beonux_look::colours::{DUSK, PORCELAIN};
 use beonux_look::{button, field, menu, row, style, way};
 use gtk::prelude::*;
 
@@ -26,7 +27,7 @@ fn main() {
         assert_eq!(ink(), LIGHT_INK);
         return;
     }
-    let tries: [(&str, fn()); 14] = [
+    let tries: [(&str, fn()); 15] = [
         ("GTK understands every rule in both themes", every_rule),
         ("each round button has room for a finger", room_for_a_finger),
         ("a button has its name and a new one after a change", names),
@@ -42,6 +43,7 @@ fn main() {
         ("a way at the side and one below say the same", ways),
         ("the Beonux symbol opens the menu and stays bare", bee),
         ("a line of the menu does its work and closes the menu", lines),
+        ("marked text is read on the accent", marks),
         ("a second window follows the desktop", follows),
         ("a desktop without the setting gets the dark theme", bare),
     ];
@@ -302,21 +304,60 @@ fn drawing(part: &gtk::Widget) -> Option<gtk::DrawingArea> {
         .or_else(|| parts.find_map(|part| drawing(&part)))
 }
 
+/// What a part of the window looks like: blue, green, red and how dense, for each point.
+fn seen(part: &impl IsA<gtk::Widget>) -> (gtk::gdk::Texture, Vec<u8>) {
+    let work = gtk::glib::MainContext::default();
+    let end = Instant::now() + Duration::from_secs(5);
+    let node = loop {
+        work.iteration(false);
+        let sheet = gtk::Snapshot::new();
+        gtk::WidgetPaintable::new(Some(part)).snapshot(&sheet, part.width().into(), part.height().into());
+        if let Some(node) = sheet.to_node().filter(|_| !work.pending()) {
+            break node;
+        }
+        assert!(Instant::now() < end, "something is drawn");
+    };
+    let sheet = part.native().unwrap().renderer().unwrap().render_texture(node, None);
+    let row = sheet.width() as usize * 4;
+    let mut signs = vec![0; row * sheet.height() as usize];
+    sheet.download(&mut signs, row);
+    (sheet, signs)
+}
+
+/// How much of a picture has exactly this colour.
+fn share(signs: &[u8], colour: &str) -> f64 {
+    let wanted = [5, 3, 1].map(|at| u8::from_str_radix(&colour[at..at + 2], 16).unwrap());
+    let (points, _) = signs.as_chunks::<4>();
+    points.iter().filter(|point| point[..3] == wanted).count() as f64 / points.len() as f64
+}
+
+/// Text that a person marked to copy it has the colours of the theme, and not GTK's grey.
+fn marks() {
+    let settings = gtk::gio::Settings::new("org.gnome.desktop.interface");
+    for (scheme, theme) in [("prefer-light", PORCELAIN), ("prefer-dark", DUSK)] {
+        settings.set_string("color-scheme", scheme).unwrap();
+        let label = gtk::Label::builder().label("Beonux").selectable(true).build();
+        label.add_css_class("title");
+        let window = window(&label);
+        let end = Instant::now() + Duration::from_secs(5);
+        loop {
+            label.select_region(0, -1);
+            let (_, signs) = seen(&label);
+            let shares = [theme.accent, theme.ink].map(|colour| share(&signs, colour));
+            if shares[0] > 0.5 && shares[1] > 0.05 {
+                break;
+            }
+            assert!(Instant::now() < end, "{scheme}: {shares:?}");
+        }
+        window.destroy();
+    }
+}
+
 /// The b itself is on the screen, whatever icons the desktop has: its stem and its bowl, and nothing inside.
 fn drawn(button: &gtk::Widget) {
     let logo = drawing(button).expect("a drawing, not an icon");
-    let work = gtk::glib::MainContext::default();
-    while logo.width() == 0 || work.pending() {
-        work.iteration(false);
-    }
-    let picture = gtk::gdk::prelude::PaintableExt::current_image(&gtk::WidgetPaintable::new(Some(&logo)));
-    let sheet = gtk::Snapshot::new();
-    picture.snapshot(&sheet, 21.0, 21.0);
-    let node = sheet.to_node().expect("something is drawn");
-    let sheet = button.native().unwrap().renderer().unwrap().render_texture(node, None);
+    let (sheet, signs) = seen(&logo);
     assert_eq!((sheet.width(), sheet.height()), (21, 21));
-    let mut signs = vec![0; 21 * 21 * 4];
-    sheet.download(&mut signs, 21 * 4);
     let ink = |x: usize, y: usize| signs[(y * 21 + x) * 4 + 3];
     assert_eq!(
         [ink(4, 5), ink(4, 13), ink(16, 13), ink(10, 19)],
