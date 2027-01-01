@@ -236,12 +236,16 @@ fn comes_after_the_first(desk: &Desk) {
             .unwrap()
             .success()
     );
-    let second = desk.start(1, &["b"], &[("GDK_DEBUG", "no-portals")]);
+    // The portal is silent too, and the second one learns that only when the first one is gone.
+    let second = desk.start(1, &["b"], &[]);
     std::thread::sleep(Duration::from_millis(500));
     first.kill().unwrap();
     first.wait().unwrap();
     let (is_done, said, faults) = end_of(second);
-    assert!(is_done && said.starts_with("[\"b\"]"), "{said}{faults}");
+    assert!(
+        is_done && said.starts_with("[\"b\"]") && faults.contains(SAYS),
+        "{said}{faults}"
+    );
 }
 
 fn tells_once(desk: &Desk) {

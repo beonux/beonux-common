@@ -40,16 +40,15 @@ const BEFORE: &str = "BEONUX_GDK_DEBUG";
 /// The one that ends still has the name of the app and answers nobody. So the call of the new one is
 /// lost, and GTK ends with a failure. Then `make` is asked for another one. A wrong option is told once.
 pub fn run(make: impl Fn() -> gtk::Application) -> glib::ExitCode {
-    let app = make();
-    let name = app.application_id().unwrap_or_default();
-    // macOS has no portal.
-    #[cfg(not(target_os = "macos"))]
-    pass_by(&name, env::args_os().skip(1).collect());
-    #[cfg(target_os = "macos")]
-    let _ = name;
-    let (begun, mut next) = (Instant::now(), Some(app));
+    let begun = Instant::now();
     loop {
-        let app = next.take().unwrap_or_else(&make);
+        let app = make();
+        // Each time anew: while the old one was there, nobody looked at the portal. macOS has none.
+        #[cfg(not(target_os = "macos"))]
+        pass_by(
+            &app.application_id().unwrap_or_default(),
+            env::args_os().skip(1).collect(),
+        );
         let is_ours = Rc::new(Cell::new(false));
         let own = Rc::clone(&is_ours);
         app.connect_startup(move |_| own.set(true));
