@@ -27,7 +27,8 @@ pub fn tells() {
         version: "Version 0.0.1",
         sentence: "Short texts, kept on this computer.",
         licence: "© 2027 Somebody. Free software, GPL-3.0-or-later.",
-        page: ("Website", "https://example.org"),
+        // No program opens such an address, so the press reaches no browser of whoever runs this.
+        page: ("Website", "beonux-none:nothing"),
         close: "Close",
     };
     let window = about::open(&over, &words);
@@ -65,13 +66,24 @@ pub fn tells() {
         labels.iter().all(|label| label.selection_bounds().is_none()),
         "nothing is marked"
     );
+    presses(&window, &buttons);
+    over.destroy();
+}
+
+/// The first button opens the page, the last one closes the window.
+fn presses(window: &gtk::Window, buttons: &[gtk::Button]) {
     let gone = Rc::new(RefCell::new(false));
     let seen = Rc::clone(&gone);
     window.connect_close_request(move |_| {
         *seen.borrow_mut() = true;
         gtk::glib::Propagation::Proceed
     });
+    buttons[0].emit_clicked();
+    while gtk::glib::MainContext::default().iteration(false) {}
+    assert!(
+        window.is_visible(),
+        "it stays when there is nothing that opens the page"
+    );
     buttons.last().unwrap().emit_clicked();
     assert!(*gone.borrow());
-    over.destroy();
 }
