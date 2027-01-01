@@ -22,6 +22,8 @@ pub fn sheet(dark: bool, own: &str) -> String {
 
 /// The same with the sizes of letters in points. GTK lets those follow the text size that a person
 /// has chosen for the desktop, and never one in pixels. At the usual size both are the same.
+/// What is 29 or more, where Beonux Display begins, is large enough for everybody and would only
+/// burst a page.
 #[cfg(not(target_os = "macos"))]
 fn growing(sheet: &str) -> String {
     const SIZE: &str = "font-size: ";
@@ -31,6 +33,7 @@ fn growing(sheet: &str) -> String {
         let size = part
             .split_once("px")
             .and_then(|(size, rest)| Some((size.parse::<f64>().ok()?, rest)));
+        let size = size.filter(|(size, _)| *size < 29.0);
         all += SIZE;
         match size {
             // 96 pixels and 72 points are an inch.
@@ -75,6 +78,30 @@ pub fn install(own: &'static str) {
     }
 }
 
+/// The room that a width has for the letters that a person has chosen. With letters half as large
+/// again a window of 600 has the room of one of 400. Compare this, and not the width itself, with
+/// the width at which your window puts its parts below each other.
+#[must_use]
+pub fn room(width: i32) -> i32 {
+    width * USUAL / inch()
+}
+
+/// So many points to an inch have the usual letters.
+const USUAL: i32 = 96;
+
+/// So many have the letters that a person has chosen. Smaller ones need the usual room.
+#[cfg(not(target_os = "macos"))]
+fn inch() -> i32 {
+    // The setting counts in parts of 1024.
+    gtk::Settings::default().map_or(USUAL, |settings| (settings.gtk_xft_dpi() / 1024).max(USUAL))
+}
+
+/// A Mac has the setting too, and there it says nothing about our letters.
+#[cfg(target_os = "macos")]
+fn inch() -> i32 {
+    USUAL
+}
+
 /// The sizes in a style sheet that are no golden step. An app tests its own rules with it.
 #[must_use]
 pub fn uneven(sheet: &str) -> Vec<&str> {
@@ -103,10 +130,10 @@ mod tests {
     #[test]
     #[cfg(not(target_os = "macos"))]
     fn letters_are_in_points_and_rooms_in_pixels() {
-        let rule = "a { font-size: 13px; margin: 5px; } b { font-size: 1.5em; margin: 8px; }";
+        let rule = "a { font-size: 13px; margin: 5px; } b { font-size: 1.5em; margin: 8px; } i { font-size: 29px; }";
         assert_eq!(
             growing(rule),
-            "a { font-size: 9.75pt; margin: 5px; } b { font-size: 1.5em; margin: 8px; }"
+            "a { font-size: 9.75pt; margin: 5px; } b { font-size: 1.5em; margin: 8px; } i { font-size: 29px; }"
         );
         assert!(!sheet(true, rule).contains("font-size: 13px"));
     }

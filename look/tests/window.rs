@@ -17,7 +17,7 @@ use gtk::prelude::*;
 
 #[path = "support/desktop.rs"]
 mod desktop;
-use desktop::{grows, symbols};
+use desktop::{folds, grows, symbols};
 
 /// The text of the dark theme.
 const LIGHT_INK: &str = "rgb(241,240,248)";
@@ -31,11 +31,12 @@ fn main() {
         assert_eq!(ink(), LIGHT_INK);
         return;
     }
-    let tries: [(&str, fn()); 17] = [
+    let tries: [(&str, fn()); 18] = [
         ("GTK understands every rule in both themes", every_rule),
         ("each round button has room for a finger", room_for_a_finger),
         ("a button has its name and a new one after a change", names),
         ("letters follow the text size of the desktop", grows),
+        ("long words on a button take two lines", folds),
         ("a symbol that a desktop lacks has a second one", symbols),
         ("every control has room for a finger, on and off", every_control),
         ("a choice shows what a person chose and tells it once", chooses),

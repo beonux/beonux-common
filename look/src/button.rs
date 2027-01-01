@@ -42,7 +42,8 @@ pub enum Weight {
     Danger,
 }
 
-/// A button with words. The keys still belong to the page after a click.
+/// A button with words. The keys still belong to the page after a click. Where a long text
+/// has no room in one line, it takes two, and is never cut.
 #[must_use]
 pub fn words(text: &str, weight: Weight) -> gtk::Button {
     let class = match weight {
@@ -50,12 +51,24 @@ pub fn words(text: &str, weight: Weight) -> gtk::Button {
         Weight::Main => "main",
         Weight::Danger => "danger",
     };
-    gtk::Button::builder()
+    let button = gtk::Button::builder()
         .label(text)
         .focus_on_click(false)
         .valign(gtk::Align::Center)
         .css_classes([class])
-        .build()
+        .build();
+    wrap(&button);
+    button
+}
+
+/// Let the words of a button take two lines where one has no room, such as long words with
+/// large letters in a narrow window. A button from `words` can do it already.
+pub fn wrap(button: &impl IsA<gtk::Button>) {
+    let label = button.as_ref().child().and_downcast::<gtk::Label>();
+    label.into_iter().for_each(|label| {
+        label.set_wrap(true);
+        label.set_justify(gtk::Justification::Center);
+    });
 }
 
 /// Give a round button a ground, for a place where it stands alone on a page. The main one

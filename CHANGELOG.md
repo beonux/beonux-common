@@ -10,7 +10,8 @@
 
 ### Changes
 
-- Letters follow the text size that a person has chosen for the desktop. Their sizes were in pixels, and GTK keeps those as they are.
+- The words of a button take two lines where one has no room, and are never cut. `button::wrap` gives this to a button that an app makes itself.
+- Letters follow the text size that a person has chosen for the desktop. Their sizes were in pixels, and GTK keeps those as they are. What is 29 or more stays as large as it is. `style::room` says how much room a window has for these letters.
 - A symbol that a desktop lacks, such as the globe of Clock on GNOME, has a second one that it knows. An app of your own asks with
   `beonux_look::symbol::known`.
 - `beonux_look::portal::give_back` and `context` let the programs that an app starts use the portals, also when the app goes

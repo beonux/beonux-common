@@ -22,11 +22,31 @@ pub fn grows() {
     let usual = settings.gtk_xft_dpi();
     settings.set_gtk_xft_dpi(usual * 2);
     let after = wide();
+    assert_eq!(style::room(600), 300);
     settings.set_gtk_xft_dpi(usual);
     for note in [0, 1] {
         assert!((after[note] - 2 * before[note]).abs() <= 2, "{before:?} {after:?}");
     }
     assert_eq!(wide(), before);
+    assert_eq!(style::room(600), 600, "the usual letters need the usual room");
+    window.destroy();
+}
+
+/// The words of a button take two lines when one has no room, and a symbol stays as it is.
+pub fn folds() {
+    let long = button::words("Supprimer seulement celui-ci", button::Weight::Danger);
+    let round = button::round("list-add-symbolic", "Add");
+    button::wrap(&round);
+    let page = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    page.append(&long);
+    page.append(&round);
+    let window = window(&page);
+    let size = |side, room| long.measure(side, room);
+    let (least, whole, ..) = size(gtk::Orientation::Horizontal, -1);
+    assert!(least * 3 / 2 < whole, "{least} {whole}");
+    let high = |room| size(gtk::Orientation::Vertical, room).0;
+    assert!(high(least) > high(whole) + 10, "{} {}", high(least), high(whole));
+    assert_eq!(round.icon_name().unwrap(), "list-add-symbolic");
     window.destroy();
 }
 
