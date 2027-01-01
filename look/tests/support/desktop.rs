@@ -57,6 +57,35 @@ pub fn folds() {
     window.destroy();
 }
 
+/// Small letters leave room for two lines in the height of a button. Words that have room for one line still keep it.
+pub fn stays_in_a_line() {
+    let settings = gtk::Settings::default().unwrap();
+    let usual = settings.gtk_xft_dpi();
+    let mut folded = Vec::new();
+    for dpi in [64, 72, 80, 88, 92, 96, 115, 144] {
+        settings.set_gtk_xft_dpi(dpi * 1024);
+        let foot = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        let names = [
+            "Fermer",
+            "Pas maintenant",
+            "Ouvrir les réglages",
+            "Paramètres supplémentaires",
+        ];
+        let buttons = names.map(|name| button::words(name, button::Weight::Plain));
+        buttons.iter().for_each(|button| foot.append(button));
+        let window = window(&foot);
+        for button in &buttons {
+            let label = button.child().and_downcast::<gtk::Label>().unwrap();
+            if label.layout().line_count() != 1 {
+                folded.push(format!("{} at {dpi}", label.label()));
+            }
+        }
+        window.destroy();
+    }
+    settings.set_gtk_xft_dpi(usual);
+    assert!(folded.is_empty(), "in two lines: {folded:?}");
+}
+
 /// First without the symbol, then with a folder that holds it.
 pub fn symbols() {
     let theme = gtk::IconTheme::for_display(&gtk::gdk::Display::default().unwrap());

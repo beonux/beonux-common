@@ -68,6 +68,8 @@ pub fn wrap(button: &impl IsA<gtk::Button>) {
     let label = button.as_ref().child().and_downcast::<gtk::Label>();
     label.into_iter().for_each(|label| {
         label.set_wrap(true);
+        // Two lines of small letters fit into the height of a button, and GTK would take them at once.
+        label.set_natural_wrap_mode(gtk::NaturalWrapMode::None);
         let text = label.text();
         if text.split_whitespace().any(|word| word.chars().count() > 12) {
             label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
