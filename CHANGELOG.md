@@ -10,6 +10,7 @@
 
 ### Changes
 
+- `beonux_look::about::open` shows the name, the version, the licence and the page of an app, the same in every app.
 - Words on a button stay in one line where there is room for it. Two words took two lines beside another button.
 - A program that is started while the same one ends opens its window. The call went to the old one and was lost. `portal::run`
   takes a function that makes the app, and not the app. The window comes too when the portal of the desktop is silent at that moment.

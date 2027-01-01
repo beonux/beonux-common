@@ -15,6 +15,8 @@ use beonux_look::colours::{DUSK, PORCELAIN};
 use beonux_look::{button, field, menu, row, style, way};
 use gtk::prelude::*;
 
+#[path = "support/about.rs"]
+mod about;
 #[path = "support/desktop.rs"]
 mod desktop;
 use desktop::{folds, grows, stays_in_a_line, symbols};
@@ -31,7 +33,7 @@ fn main() {
         assert_eq!(ink(), LIGHT_INK);
         return;
     }
-    let tries: [(&str, fn()); 19] = [
+    let tries: [(&str, fn()); 20] = [
         ("GTK understands every rule in both themes", every_rule),
         ("each round button has room for a finger", room_for_a_finger),
         ("a button has its name and a new one after a change", names),
@@ -51,6 +53,7 @@ fn main() {
         ("a way at the side and one below say the same", ways),
         ("the Beonux symbol opens the menu and stays bare", bee),
         ("a line of the menu does its work and closes the menu", lines),
+        ("the window on the app says it all and closes", about::tells),
         ("marked text is read on the accent", marks),
         ("a second window follows the desktop", follows),
         ("a desktop without the setting gets the dark theme", bare),

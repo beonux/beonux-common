@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use beonux_look::button::{self, Weight};
 use beonux_look::choice::Choice;
 use beonux_look::colours::{DUSK, PORCELAIN};
-use beonux_look::{field, row, style, way};
+use beonux_look::{about, field, row, style, way};
 use gtk::prelude::*;
 use gtk::{Orientation, glib};
 
@@ -195,6 +195,23 @@ fn draw(widget: &impl IsA<gtk::Widget>, native: &impl IsA<gtk::Native>, file: &P
         .expect("the folder is there");
 }
 
+fn window_on_the_app(file: &Path) {
+    let words = about::About {
+        title: "About Calendar",
+        name: "Calendar",
+        version: "Version 0.0.1",
+        sentence: "See your days and write down what is on them",
+        licence: "© 2026 Sebastien Rousseau and Beonux contributors\nFree software, GPL-3.0-or-later",
+        page: ("Website", "https://beonux.com"),
+        close: "Close",
+    };
+    let window = about::open(&gtk::Window::new(), &words);
+    let page = window.child().expect("it has a page");
+    wait(Duration::from_millis(300), || page.width() > 0);
+    draw(&window, &window, file);
+    window.destroy();
+}
+
 fn main() {
     let folder = PathBuf::from(std::env::args().nth(1).expect("a folder"));
     gtk::init().expect("a screen");
@@ -233,6 +250,7 @@ fn main() {
             draw(&all, &window, &folder.join(format!("{name}-{end}.png")));
             window.destroy();
         }
+        window_on_the_app(&folder.join(format!("about-{end}.png")));
         println!("{end}: {}", colours.page);
         gtk::style_context_remove_provider_for_display(&display, &provider);
     }
