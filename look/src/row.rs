@@ -25,12 +25,13 @@ pub fn line(name: &str, control: &impl IsA<gtk::Widget>) -> gtk::Box {
     line
 }
 
-/// The name of a part of a page, above its list.
+/// The name of a part of a page, above its list. It takes more lines where one has no room.
 #[must_use]
 pub fn part(name: &str) -> gtk::Label {
     gtk::Label::builder()
         .label(name)
         .xalign(0.0)
+        .wrap(true)
         .accessible_role(gtk::AccessibleRole::Heading)
         .css_classes(["part"])
         .build()

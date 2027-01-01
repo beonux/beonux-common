@@ -43,7 +43,7 @@ pub enum Weight {
 }
 
 /// A button with words. The keys still belong to the page after a click. Where a long text
-/// has no room in one line, it takes two, and is never cut.
+/// has no room in one line, it takes more, and is never cut.
 #[must_use]
 pub fn words(text: &str, weight: Weight) -> gtk::Button {
     let class = match weight {
@@ -61,12 +61,13 @@ pub fn words(text: &str, weight: Weight) -> gtk::Button {
     button
 }
 
-/// Let the words of a button take two lines where one has no room, such as long words with
-/// large letters in a narrow window. A button from `words` can do it already.
+/// Let the words of a button take more lines where one has no room, such as with large letters
+/// in a narrow window. A word that is too long for a line of its own goes on in the next. A button from `words` can do it already.
 pub fn wrap(button: &impl IsA<gtk::Button>) {
     let label = button.as_ref().child().and_downcast::<gtk::Label>();
     label.into_iter().for_each(|label| {
         label.set_wrap(true);
+        label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
         label.set_justify(gtk::Justification::Center);
     });
 }

@@ -19,7 +19,7 @@ A window that is not written in Rust follows the same numbers.
 8. **A press shows at once.** Every control looks different while it is pressed.
 9. **Return and Escape.** Return does the main thing and Escape leaves. The main button is the last one in its row.
 10. **Waiting has a place.** A control that takes a while says so where it stands. It keeps its width, and nothing beside it jumps.
-11. **Large letters fit.** A person can make letters half as large again. Nothing is cut then: the words of a button take two lines, and a row that is too long becomes two. Try each page so in its narrowest window.
+11. **Large letters fit.** A person can make letters half as large again. Nothing is cut then: the words of a button take more lines, and a row that is too long becomes two. Try each page so in its narrowest window.
 12. **No window buttons.** A window of Beonux draws no buttons for closing or for its size, and nobody draws them for it. Each window has one small handle at the middle of its top edge, and it offers what a person can do with the window in plain words: see [Windows](#windows). The middle of the top edge stays free.
 
 ## Which one

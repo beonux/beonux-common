@@ -29,11 +29,12 @@ fn main() -> glib::ExitCode {
         return app(windows.parse().unwrap());
     }
     let desk = Desk::new();
-    let tries: [(&str, Try); 5] = [
+    let tries: [(&str, Try); 6] = [
         ("a desktop without a bus gets its window", without_a_bus),
         ("a portal that cannot start is no silence", without_a_portal),
         ("a silent portal is passed by with the same words", passes_by),
         ("a second start goes to the app that runs", goes_to_the_first),
+        ("a start while the first one ends is not lost", comes_after_the_first),
         ("a start that fails is told", tells),
     ];
     for (name, attempt) in tries {
@@ -45,6 +46,10 @@ fn main() -> glib::ExitCode {
 
 /// Open a window for each start, say so, and end after so many.
 fn app(windows: u32) -> glib::ExitCode {
+    beonux_look::portal::run(|| made(windows))
+}
+
+fn made(windows: u32) -> gtk::Application {
     let app = gtk::Application::new(Some(APP), gio::ApplicationFlags::HANDLES_OPEN);
     let left = Cell::new(windows);
     app.connect_open(move |app, files, _| {
@@ -57,7 +62,7 @@ fn app(windows: u32) -> glib::ExitCode {
             app.quit();
         }
     });
-    beonux_look::portal::run(&app)
+    app
 }
 
 /// The two words as a program sees them that the app starts.
@@ -214,6 +219,28 @@ fn goes_to_the_first(desk: &Desk) {
     words.read_line(&mut line).unwrap();
     assert!(line.starts_with("[\"a\"]") && line.contains("\n[\"b\"]"), "{line}");
     assert!(first.wait().unwrap().success());
+}
+
+/// The first one has the name of the app, stands still and then is gone.
+fn comes_after_the_first(desk: &Desk) {
+    let mut first = desk.start(2, &["a"], &[]);
+    let mut line = String::new();
+    let words = first.stdout.as_mut().unwrap();
+    BufReader::new(words).read_line(&mut line).unwrap();
+    let number = first.id().to_string();
+    assert!(
+        Command::new("kill")
+            .args(["-STOP", &number])
+            .status()
+            .unwrap()
+            .success()
+    );
+    let second = desk.start(1, &["b"], &[("GDK_DEBUG", "no-portals")]);
+    std::thread::sleep(Duration::from_millis(500));
+    first.kill().unwrap();
+    first.wait().unwrap();
+    let (is_done, said, faults) = end_of(second);
+    assert!(is_done && said.starts_with("[\"b\"]"), "{said}{faults}");
 }
 
 fn tells(desk: &Desk) {

@@ -9,17 +9,23 @@
 //! Programs that your app starts would go without portals too. [`give_back`] and [`context`] let them
 //! have them.
 
+use std::cell::Cell;
 use std::env;
 use std::ffi::OsString;
 use std::os::unix::process::CommandExt;
 use std::process::Command;
-use std::time::Duration;
+use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
 /// As long as this the portal may take.
 const PATIENCE: Duration = Duration::from_secs(1);
+/// So long a new app waits for the end of an old one.
+const LAST: Duration = Duration::from_secs(5);
+/// The time between two tries.
+const PAUSE: Duration = Duration::from_millis(50);
 /// Where GTK looks for what it should leave out.
 const GDK: &str = "GDK_DEBUG";
 /// The word there for the portals.
@@ -27,15 +33,31 @@ const OFF: &str = "no-portals";
 /// What stood there before. It also says that this program has started itself.
 const BEFORE: &str = "BEONUX_GDK_DEBUG";
 
-/// Run the app with the words of the command line. Its window comes on a desktop with a silent portal too.
-pub fn run(app: &gtk::Application) -> glib::ExitCode {
+/// Run the app that `make` gives, with the words of the command line. Its window comes on a desktop
+/// with a silent portal too, and where the same app is just ending.
+///
+/// The one that ends still has the name of the app and answers nobody. So the call of the new one is
+/// lost, and GTK ends with a failure. Then `make` is asked for another one.
+pub fn run(make: impl Fn() -> gtk::Application) -> glib::ExitCode {
+    let app = make();
     let name = app.application_id().unwrap_or_default();
     // macOS has no portal.
     #[cfg(not(target_os = "macos"))]
     pass_by(&name, env::args_os().skip(1).collect());
     #[cfg(target_os = "macos")]
     let _ = name;
-    app.run()
+    let (begun, mut next) = (Instant::now(), Some(app));
+    loop {
+        let app = next.take().unwrap_or_else(&make);
+        let is_ours = Rc::new(Cell::new(false));
+        let own = Rc::clone(&is_ours);
+        app.connect_startup(move |_| own.set(true));
+        let end = app.run();
+        if is_ours.get() || end == glib::ExitCode::SUCCESS || begun.elapsed() > LAST {
+            return end;
+        }
+        std::thread::sleep(PAUSE);
+    }
 }
 
 /// Let a program that your app starts use the portals as it would without us.

@@ -283,10 +283,10 @@ language.say("Page 3 of 12"); // "Page 3 sur 12" for a person who chose French
 app.connect_startup(|_| beonux_look::style::install(include_str!("style.css"))); // the app's own rules
 let play = beonux_look::button::round("media-playback-start-symbolic", "Play");
 beonux_look::button::lay_over(&play); // on a dark plate, for a place over a film
-beonux_look::portal::run(&app) // in the place of app.run()
+beonux_look::portal::run(make) // `make` builds the app; in the place of app.run()
 ```
 
-A window with the class `beonux` gets our colours and type and follows the desktop between light and dark. Text reaches 7 to 1 on every ground, and a button with a plate reaches it over any picture. A round button is 44 by 44 points and tells its name to a screen reader. `menu::of` puts the menu of an app behind the Beonux symbol. `portal::run` starts the app: where the portal of the desktop does not answer, the window comes after a second, and GTK alone would wait without an end. The crate also has buttons with words, fields, choices, switches, lines of settings, lists, the sidebar and the tabs: [docs/CONTROLS.md](docs/CONTROLS.md) says which one to take, and how each one looks and behaves. `cargo run -p beonux-look --example show` shows the buttons, and the example `pictures` draws every control into a folder.
+A window with the class `beonux` gets our colours and type and follows the desktop between light and dark. Text reaches 7 to 1 on every ground, and a button with a plate reaches it over any picture. A round button is 44 by 44 points and tells its name to a screen reader. `menu::of` puts the menu of an app behind the Beonux symbol. `portal::run` starts the app: where the portal of the desktop does not answer, the window comes after a second, and GTK alone would wait without an end. It also comes when the same app is just ending. The crate also has buttons with words, fields, choices, switches, lines of settings, lists, the sidebar and the tabs: [docs/CONTROLS.md](docs/CONTROLS.md) says which one to take, and how each one looks and behaves. `cargo run -p beonux-look --example show` shows the buttons, and the example `pictures` draws every control into a folder.
 
 ---
 

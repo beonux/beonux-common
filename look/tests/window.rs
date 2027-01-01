@@ -36,7 +36,7 @@ fn main() {
         ("each round button has room for a finger", room_for_a_finger),
         ("a button has its name and a new one after a change", names),
         ("letters follow the text size of the desktop", grows),
-        ("long words on a button take two lines", folds),
+        ("long words on a button take more lines", folds),
         ("a symbol that a desktop lacks has a second one", symbols),
         ("every control has room for a finger, on and off", every_control),
         ("a choice shows what a person chose and tells it once", chooses),

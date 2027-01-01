@@ -32,7 +32,7 @@ pub fn grows() {
     window.destroy();
 }
 
-/// The words of a button take two lines when one has no room, and a symbol stays as it is.
+/// The words of a button take more lines when one has no room, and a symbol stays as it is.
 pub fn folds() {
     let long = button::words("Supprimer seulement celui-ci", button::Weight::Danger);
     let round = button::round("list-add-symbolic", "Add");
@@ -47,6 +47,10 @@ pub fn folds() {
     let high = |room| size(gtk::Orientation::Vertical, room).0;
     assert!(high(least) > high(whole) + 10, "{} {}", high(least), high(whole));
     assert_eq!(round.icon_name().unwrap(), "list-add-symbolic");
+    // One word without an end, as German has them.
+    let word = button::words("Geschwindigkeitsbegrenzung", button::Weight::Plain);
+    let (least, whole, ..) = word.measure(gtk::Orientation::Horizontal, -1);
+    assert!(least * 2 < whole, "{least} {whole}");
     window.destroy();
 }
 

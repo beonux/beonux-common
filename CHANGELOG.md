@@ -10,7 +10,10 @@
 
 ### Changes
 
-- The words of a button take two lines where one has no room, and are never cut. `button::wrap` gives this to a button that an app makes itself.
+- A program that is started while the same one ends opens its window. The call went to the old one and was lost. `portal::run`
+  takes a function that makes the app, and not the app.
+- A release needs the day of its version in this file, and its tag a commit of the main branch.
+- The words of a button and the name of a part take more lines where one has no room, and are never cut. `button::wrap` gives this to a button that an app makes itself.
 - Letters follow the text size that a person has chosen for the desktop. Their sizes were in pixels, and GTK keeps those as they are. What is 29 or more stays as large as it is. `style::room` says how much room a window has for these letters.
 - A symbol that a desktop lacks, such as the globe of Clock on GNOME, has a second one that it knows. An app of your own asks with
   `beonux_look::symbol::known`.

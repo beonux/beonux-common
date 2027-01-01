@@ -11,18 +11,21 @@
 //! use beonux_look::{button, menu, portal, style};
 //! use gtk::prelude::*;
 //!
-//! let app = gtk::Application::new(Some("org.example.Notes"), Default::default());
-//! app.connect_startup(|_| style::install("")); // here goes the style sheet of your app
-//! app.connect_activate(|app| {
-//!     let lines = [menu::Line { symbol: "document-open-symbolic", name: "Open", keys: "Ctrl O", action: "win.open" }];
-//!     let bar = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-//!     bar.append(&menu::of("Menu", &lines));
-//!     bar.append(&button::round("list-add-symbolic", "New note"));
-//!     let window = gtk::ApplicationWindow::builder().application(app).title("Notes").child(&bar).build();
-//!     window.add_css_class("beonux");
-//!     window.present();
-//! });
-//! portal::run(&app); // as app.run(), and a portal that does not answer keeps no window back
+//! let make = || {
+//!     let app = gtk::Application::new(Some("org.example.Notes"), Default::default());
+//!     app.connect_startup(|_| style::install("")); // here goes the style sheet of your app
+//!     app.connect_activate(|app| {
+//!         let lines = [menu::Line { symbol: "document-open-symbolic", name: "Open", keys: "Ctrl O", action: "win.open" }];
+//!         let bar = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+//!         bar.append(&menu::of("Menu", &lines));
+//!         bar.append(&button::round("list-add-symbolic", "New note"));
+//!         let window = gtk::ApplicationWindow::builder().application(app).title("Notes").child(&bar).build();
+//!         window.add_css_class("beonux");
+//!         window.present();
+//!     });
+//!     app
+//! };
+//! portal::run(make); // as app.run(), and a portal that does not answer keeps no window back
 //! ```
 //!
 //! The licence of this crate does not cover the Beonux symbol, the "b" that [`button::logo`] draws
