@@ -29,12 +29,13 @@ fn main() -> glib::ExitCode {
         return app(windows.parse().unwrap());
     }
     let desk = Desk::new();
-    let tries: [(&str, Try); 6] = [
+    let tries: [(&str, Try); 7] = [
         ("a desktop without a bus gets its window", without_a_bus),
         ("a portal that cannot start is no silence", without_a_portal),
         ("a silent portal is passed by with the same words", passes_by),
         ("a second start goes to the app that runs", goes_to_the_first),
         ("a start while the first one ends is not lost", comes_after_the_first),
+        ("a wrong option is told once", tells_once),
         ("a start that fails is told", tells),
     ];
     for (name, attempt) in tries {
@@ -241,6 +242,16 @@ fn comes_after_the_first(desk: &Desk) {
     first.wait().unwrap();
     let (is_done, said, faults) = end_of(second);
     assert!(is_done && said.starts_with("[\"b\"]"), "{said}{faults}");
+}
+
+fn tells_once(desk: &Desk) {
+    let begun = Instant::now();
+    let mut app = desk.start(1, &["--nonsense"], &[("GDK_DEBUG", "no-portals")]);
+    let mut faults = String::new();
+    app.stderr.take().unwrap().read_to_string(&mut faults).unwrap();
+    assert!(!app.wait().unwrap().success());
+    assert_eq!(faults.matches("--nonsense").count(), 1, "{faults}");
+    assert!(begun.elapsed() < Duration::from_secs(4));
 }
 
 fn tells(desk: &Desk) {

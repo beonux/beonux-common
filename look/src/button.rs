@@ -62,12 +62,18 @@ pub fn words(text: &str, weight: Weight) -> gtk::Button {
 }
 
 /// Let the words of a button take more lines where one has no room, such as with large letters
-/// in a narrow window. A word that is too long for a line of its own goes on in the next. A button from `words` can do it already.
+/// in a narrow window. A word of more than twelve letters may go on in the next line, and a shorter
+/// one stays whole. A button from `words` can do it already.
 pub fn wrap(button: &impl IsA<gtk::Button>) {
     let label = button.as_ref().child().and_downcast::<gtk::Label>();
     label.into_iter().for_each(|label| {
         label.set_wrap(true);
-        label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        let text = label.text();
+        if text.split_whitespace().any(|word| word.chars().count() > 12) {
+            label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+            // Beside another text that has no room either, it would shrink to one letter a line.
+            label.set_width_chars(8);
+        }
         label.set_justify(gtk::Justification::Center);
     });
 }

@@ -50,7 +50,10 @@ pub fn folds() {
     // One word without an end, as German has them.
     let word = button::words("Geschwindigkeitsbegrenzung", button::Weight::Plain);
     let (least, whole, ..) = word.measure(gtk::Orientation::Horizontal, -1);
-    assert!(least * 2 < whole, "{least} {whole}");
+    assert!(least * 2 < whole && least > 44, "{least} {whole}");
+    let word = button::words("Save", button::Weight::Plain);
+    let (least, whole, ..) = word.measure(gtk::Orientation::Horizontal, -1);
+    assert_eq!(least, whole, "a short word stays whole");
     window.destroy();
 }
 

@@ -12,6 +12,7 @@
 use std::cell::Cell;
 use std::env;
 use std::ffi::OsString;
+use std::ops::ControlFlow;
 use std::os::unix::process::CommandExt;
 use std::process::Command;
 use std::rc::Rc;
@@ -37,7 +38,7 @@ const BEFORE: &str = "BEONUX_GDK_DEBUG";
 /// with a silent portal too, and where the same app is just ending.
 ///
 /// The one that ends still has the name of the app and answers nobody. So the call of the new one is
-/// lost, and GTK ends with a failure. Then `make` is asked for another one.
+/// lost, and GTK ends with a failure. Then `make` is asked for another one. A wrong option is told once.
 pub fn run(make: impl Fn() -> gtk::Application) -> glib::ExitCode {
     let app = make();
     let name = app.application_id().unwrap_or_default();
@@ -52,8 +53,16 @@ pub fn run(make: impl Fn() -> gtk::Application) -> glib::ExitCode {
         let is_ours = Rc::new(Cell::new(false));
         let own = Rc::clone(&is_ours);
         app.connect_startup(move |_| own.set(true));
+        // GTK asks this only where it knows all words of the command line.
+        let is_understood = Rc::new(Cell::new(false));
+        let own = Rc::clone(&is_understood);
+        app.connect_handle_local_options(move |_, _| {
+            own.set(true);
+            ControlFlow::Continue(())
+        });
         let end = app.run();
-        if is_ours.get() || end == glib::ExitCode::SUCCESS || begun.elapsed() > LAST {
+        let may_be_lost = is_understood.get() && !is_ours.get();
+        if !may_be_lost || end == glib::ExitCode::SUCCESS || begun.elapsed() > LAST {
             return end;
         }
         std::thread::sleep(PAUSE);
