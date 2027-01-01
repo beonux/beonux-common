@@ -10,6 +10,10 @@
 
 ### Changes
 
+- A symbol that a desktop lacks, such as the globe of Clock on GNOME, has a second one that it knows. An app of your own asks with
+  `beonux_look::symbol::known`.
+- `beonux_look::portal::give_back` and `context` let the programs that an app starts use the portals, also when the app goes
+  without them.
 - An app that starts with `beonux_look::portal::run` opens its window after a second where the portal of the desktop does not answer. GTK alone
   waits for it without an end.
 - The accent by day and the quiet text by night are a shade further from their ground, so words reach 7 to 1 under the pointer too.

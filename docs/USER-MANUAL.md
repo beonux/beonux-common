@@ -104,6 +104,10 @@ app.connect_activate(|app| {
 portal::run(&app); // as app.run(), and a portal that does not answer keeps no window back
 ```
 
+`portal::run` may start your app once more, without portals. So the code before it can run twice. Programs that your app starts would go without portals too: call `portal::give_back(&mut command)` before you start one, and give `portal::context()` to GIO for an app that the desktop chooses. An app that allows several copies of itself skips the question when one runs already.
+
+Some desktops lack a symbol that Beonux has. The buttons and the menu then take one that they know. For a `gtk::Image` of your own, write `symbol::known("emblem-web-symbolic")`.
+
 The window follows the desktop between light and dark. Each control is at least 44 by 44 points and works with the keys. It tells its name to a screen reader. [Controls](CONTROLS.md) says which one to take for what.
 
 The "b" on the menu button is the mark of Beonux. The licence does not cover it. An app that is not a part of Beonux makes a `gtk::MenuButton` with a symbol of its own.

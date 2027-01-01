@@ -7,6 +7,8 @@
 use gtk::accessible::Property;
 use gtk::prelude::*;
 
+use crate::symbol::known;
+
 /// The Beonux symbol on a ground of 16 by 16. It is drawn here and not taken from the icons of the desktop, where the
 /// same name gives the mark of whoever made them.
 const LOGO: &str = include_str!("logo.path");
@@ -125,7 +127,7 @@ fn dress(button: &impl IsA<gtk::Button>, symbol: &str, name: &str) {
 /// Give a button another symbol and name, such as Pause in the place of Play.
 pub fn change(button: &impl IsA<gtk::Button>, symbol: &str, name: &str) {
     let button = button.as_ref();
-    button.set_icon_name(symbol);
+    button.set_icon_name(known(symbol));
     button.set_tooltip_text(Some(name));
     button.update_property(&[Property::Label(name)]);
 }

@@ -9,6 +9,8 @@
 | `make dependencies` | Fails when a package from other people comes in, or has no reason in `docs/DEPENDENCIES.md`; part of `make check` | Python 3 |
 | `make pages` | Follows the links between our own files, and holds the version and the number of packages; part of `make check` | Python 3 |
 | `make licences` | Every file names its licence | reuse |
+| `cargo deny --all-features check` | Known faults, licences and sources of the packages; CI runs it | cargo-deny |
+| `cargo +1.85.1 build --locked -p beonux-common -p beonux-texts` | Builds `core` and `texts` with the oldest Rust that they promise; CI runs it | Rust 1.85.1, by rustup |
 | `make complexity` | Measures how hard each function is to read, and stops at a new one over a limit | rust-code-analysis-cli 0.0.25 |
 | `make look` | Lint and tests of the controls, on a screen that nobody sees | Linux, GTK 4.16 or later, xvfb |
 | `make coverage` | Names each line and region that no test reaches, and fails if there is one | Linux, and the llvm-tools of Rust |

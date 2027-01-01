@@ -5,6 +5,9 @@
 //! answer without an end. If the portal stands still, no window comes and nobody says why. So
 //! [`run`] asks it first, for one second at most. If it is silent, the program starts itself once
 //! more without portals, and GTK reads the same settings from the desktop directly.
+//!
+//! Programs that your app starts would go without portals too. [`give_back`] and [`context`] let them
+//! have them.
 
 use std::env;
 use std::ffi::OsString;
@@ -33,6 +36,29 @@ pub fn run(app: &gtk::Application) -> glib::ExitCode {
     #[cfg(target_os = "macos")]
     let _ = name;
     app.run()
+}
+
+/// Let a program that your app starts use the portals as it would without us.
+pub fn give_back(command: &mut Command) {
+    let Some(before) = env::var_os(BEFORE) else { return };
+    command.env_remove(BEFORE).env_remove(GDK);
+    if !before.is_empty() {
+        command.env(GDK, before);
+    }
+}
+
+/// The same for an app that the desktop chooses, such as the browser for an address.
+#[must_use]
+pub fn context() -> gio::AppLaunchContext {
+    let context = gio::AppLaunchContext::new();
+    if let Some(before) = env::var_os(BEFORE) {
+        context.unsetenv(BEFORE);
+        context.unsetenv(GDK);
+        if !before.is_empty() {
+            context.setenv(GDK, before);
+        }
+    }
+    context
 }
 
 /// If the portal is silent, this process becomes the same program without portals.

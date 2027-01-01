@@ -5,6 +5,7 @@ use gtk::accessible::Property;
 use gtk::prelude::*;
 
 use crate::button;
+use crate::symbol::known;
 
 /// The least width, so that a menu with short names is still easy to hit.
 const WIDTH: i32 = 233;
@@ -43,7 +44,7 @@ pub fn of(name: &str, lines: &[Line<'_>]) -> gtk::MenuButton {
 
 fn row(line: &Line<'_>, popover: &gtk::Popover) -> gtk::Button {
     let parts = gtk::Box::new(gtk::Orientation::Horizontal, 13);
-    parts.append(&gtk::Image::from_icon_name(line.symbol));
+    parts.append(&gtk::Image::from_icon_name(known(line.symbol)));
     let name = gtk::Label::builder().label(line.name).xalign(0.0).hexpand(true).build();
     let keys = gtk::Label::builder().label(line.keys).css_classes(["quiet"]).build();
     parts.append(&name);

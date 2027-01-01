@@ -50,17 +50,30 @@ fn app(windows: u32) -> glib::ExitCode {
     app.connect_open(move |app, files, _| {
         gtk::ApplicationWindow::new(app).present();
         let names: Vec<_> = files.iter().filter_map(gio::prelude::FileExt::basename).collect();
-        println!(
-            "{names:?} {:?} {:?}",
-            env::var("GDK_DEBUG").ok(),
-            env::var("BEONUX_GDK_DEBUG").ok()
-        );
+        let given = ["GDK_DEBUG", "BEONUX_GDK_DEBUG"].map(|name| env::var(name).ok());
+        println!("{names:?} {:?} {:?} {}", given[0], given[1], seen_by_a_child());
         left.set(left.get() - 1);
         if left.get() == 0 {
             app.quit();
         }
     });
     beonux_look::portal::run(&app)
+}
+
+/// The two words as a program sees them that the app starts.
+fn seen_by_a_child() -> String {
+    let mut child = Command::new("sh");
+    child.args(["-c", r#"printf '%s/%s' "${GDK_DEBUG-none}" "${BEONUX_GDK_DEBUG-none}""#]);
+    beonux_look::portal::give_back(&mut child);
+    let seen = String::from_utf8(child.output().unwrap().stdout).unwrap();
+    // An app that the desktop chooses sees the same.
+    let all = beonux_look::portal::context().environment();
+    let value = |name: &str| {
+        let mut all = all.iter().filter_map(|one| one.to_str()?.strip_prefix(name));
+        all.next_back().unwrap_or("none").to_owned()
+    };
+    assert_eq!(seen, format!("{}/{}", value("GDK_DEBUG="), value("BEONUX_GDK_DEBUG=")));
+    seen
 }
 
 const NOWHERE: (&str, &str) = ("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nowhere");
@@ -160,7 +173,7 @@ fn end_of(mut app: Child) -> (bool, String, String) {
 fn without_a_bus(desk: &Desk) {
     let (is_done, said, faults) = end_of(desk.start(1, &["a"], &[NOWHERE]));
     assert!(
-        is_done && said == "[\"a\"] None None\n" && !faults.contains(SAYS),
+        is_done && said == "[\"a\"] None None none/none\n" && !faults.contains(SAYS),
         "{said}{faults}"
     );
 }
@@ -168,7 +181,7 @@ fn without_a_bus(desk: &Desk) {
 fn without_a_portal(desk: &Desk) {
     let (is_done, said, faults) = end_of(desk.start(1, &["a"], &[]));
     assert!(
-        is_done && said == "[\"a\"] None None\n" && !faults.contains(SAYS),
+        is_done && said == "[\"a\"] None None none/none\n" && !faults.contains(SAYS),
         "{said}{faults}"
     );
 }
@@ -177,15 +190,18 @@ fn passes_by(desk: &Desk) {
     desk.stand_still();
     let (is_done, said, faults) = end_of(desk.start(1, &["a b", "c"], &[]));
     assert!(is_done && faults.contains(SAYS), "{said}{faults}");
-    assert_eq!(said, "[\"a b\", \"c\"] Some(\"no-portals\") Some(\"\")\n");
+    assert_eq!(said, "[\"a b\", \"c\"] Some(\"no-portals\") Some(\"\") none/none\n");
     let (is_done, said, faults) = end_of(desk.start(1, &["a"], &[("GDK_DEBUG", "no-portals")]));
     assert!(
-        is_done && said == "[\"a\"] Some(\"no-portals\") None\n" && !faults.contains(SAYS),
+        is_done && said == "[\"a\"] Some(\"no-portals\") None no-portals/none\n" && !faults.contains(SAYS),
         "{said}{faults}"
     );
     let (is_done, said, faults) = end_of(desk.start(1, &["a"], &[("GDK_DEBUG", "no-vsync")]));
     assert!(is_done, "{said}{faults}");
-    assert_eq!(said, "[\"a\"] Some(\"no-vsync no-portals\") Some(\"no-vsync\")\n");
+    assert_eq!(
+        said,
+        "[\"a\"] Some(\"no-vsync no-portals\") Some(\"no-vsync\") no-vsync/none\n"
+    );
 }
 
 fn goes_to_the_first(desk: &Desk) {
