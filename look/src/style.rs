@@ -13,7 +13,32 @@ const SHARED: &str = include_str!("style.css");
 #[must_use]
 pub fn sheet(dark: bool, own: &str) -> String {
     let colours = if dark { DUSK } else { PORCELAIN };
-    [&colours.sheet(), SHARED, own].concat()
+    let all = [&colours.sheet(), SHARED, own].concat();
+    // On a Mac a point has another size, and no setting for it.
+    #[cfg(not(target_os = "macos"))]
+    let all = growing(&all);
+    all
+}
+
+/// The same with the sizes of letters in points. GTK lets those follow the text size that a person
+/// has chosen for the desktop, and never one in pixels. At the usual size both are the same.
+#[cfg(not(target_os = "macos"))]
+fn growing(sheet: &str) -> String {
+    const SIZE: &str = "font-size: ";
+    let mut parts = sheet.split(SIZE);
+    let mut all = parts.next().unwrap_or_default().to_owned();
+    for part in parts {
+        let size = part
+            .split_once("px")
+            .and_then(|(size, rest)| Some((size.parse::<f64>().ok()?, rest)));
+        all += SIZE;
+        match size {
+            // 96 pixels and 72 points are an inch.
+            Some((size, rest)) => all += &format!("{}pt{rest}", size * 72.0 / 96.0),
+            None => all += part,
+        }
+    }
+    all
 }
 
 /// The setting that says whether the desktop is dark, if this desktop has it.
@@ -73,6 +98,17 @@ mod tests {
         assert!(SHARED.matches("px").count() > 10, "the sheet is read");
         assert_eq!(uneven(SHARED), [""; 0]);
         assert_eq!(uneven("margin: 5px 7px 1.5px;"), ["7", "1.5"]);
+    }
+
+    #[test]
+    #[cfg(not(target_os = "macos"))]
+    fn letters_are_in_points_and_rooms_in_pixels() {
+        let rule = "a { font-size: 13px; margin: 5px; } b { font-size: 1.5em; margin: 8px; }";
+        assert_eq!(
+            growing(rule),
+            "a { font-size: 9.75pt; margin: 5px; } b { font-size: 1.5em; margin: 8px; }"
+        );
+        assert!(!sheet(true, rule).contains("font-size: 13px"));
     }
 
     #[test]

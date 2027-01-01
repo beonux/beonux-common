@@ -12,13 +12,15 @@ use std::time::{Duration, Instant};
 use beonux_look::button::Weight;
 use beonux_look::choice::Choice;
 use beonux_look::colours::{DUSK, PORCELAIN};
-use beonux_look::{button, field, menu, row, style, symbol, way};
+use beonux_look::{button, field, menu, row, style, way};
 use gtk::prelude::*;
+
+#[path = "support/desktop.rs"]
+mod desktop;
+use desktop::{grows, symbols};
 
 /// The text of the dark theme.
 const LIGHT_INK: &str = "rgb(241,240,248)";
-/// A drawing for a symbol.
-const TICK: &str = "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'><path d='M3 8l3 3 7-7'/></svg>";
 /// The word that makes this program try a desktop without settings.
 const BARE: &str = "bare";
 
@@ -29,10 +31,11 @@ fn main() {
         assert_eq!(ink(), LIGHT_INK);
         return;
     }
-    let tries: [(&str, fn()); 16] = [
+    let tries: [(&str, fn()); 17] = [
         ("GTK understands every rule in both themes", every_rule),
         ("each round button has room for a finger", room_for_a_finger),
         ("a button has its name and a new one after a change", names),
+        ("letters follow the text size of the desktop", grows),
         ("a symbol that a desktop lacks has a second one", symbols),
         ("every control has room for a finger, on and off", every_control),
         ("a choice shows what a person chose and tells it once", chooses),
@@ -102,24 +105,6 @@ fn names() {
     assert_eq!(seen(&play), as_text("media-playback-start-symbolic", "Play"));
     button::change(&play, "media-playback-pause-symbolic", "Pause");
     assert_eq!(seen(&play), as_text("media-playback-pause-symbolic", "Pause"));
-}
-
-/// First without the symbol, then with a folder that holds it.
-fn symbols() {
-    let theme = gtk::IconTheme::for_display(&gtk::gdk::Display::default().unwrap());
-    let tick = || button::round("emblem-ok-symbolic", "Done").icon_name().unwrap();
-    gtk::Settings::default()
-        .unwrap()
-        .set_gtk_icon_theme_name(Some("hicolor"));
-    assert_eq!(tick(), "object-select-symbolic");
-    assert_eq!(symbol::known("list-add-symbolic"), "list-add-symbolic");
-    let folder = std::env::temp_dir().join(format!("beonux-symbols-{}", std::process::id()));
-    let place = folder.join("hicolor/scalable/actions");
-    std::fs::create_dir_all(&place).unwrap();
-    std::fs::write(place.join("emblem-ok-symbolic.svg"), TICK).unwrap();
-    theme.add_search_path(&folder);
-    assert_eq!(tick(), "emblem-ok-symbolic");
-    std::fs::remove_dir_all(&folder).unwrap();
 }
 
 /// A window of ours that is on the screen.
