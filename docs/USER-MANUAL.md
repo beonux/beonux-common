@@ -107,7 +107,9 @@ let make = || {
 portal::run(make); // as app.run(), and a portal that does not answer keeps no window back
 ```
 
-`portal::run` may start your app once more, without portals, so the code before it can run twice. It may also ask `make` for the app again. When the same app is just ending, the first call is lost. Let your app end with a failure only after its `startup`. An earlier failure counts as a lost call.
+`portal::run` may start your app once more, without portals, so the code before it can run twice. It may also ask `make` for the app again. When the same app is just ending, the first call is lost.
+
+Let your app end with a failure only after its `startup`. An earlier failure counts as a lost call.
 
 Programs that your app starts would go without portals too. Call `portal::give_back(&mut command)` before you start one. Give `portal::context()` to GIO for an app that the desktop chooses. An app that allows several copies of itself skips the question when one runs already.
 
