@@ -8,7 +8,7 @@ use beonux_look::about;
 use gtk::prelude::*;
 
 /// Every widget below this one that is a `T`.
-fn all<T: IsA<gtk::Widget>>(widget: &gtk::Widget) -> Vec<T> {
+pub fn all<T: IsA<gtk::Widget>>(widget: &gtk::Widget) -> Vec<T> {
     let mut found: Vec<T> = widget.clone().downcast().into_iter().collect();
     let mut next = widget.first_child();
     while let Some(child) = next {

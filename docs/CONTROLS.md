@@ -160,7 +160,9 @@ A person does not have to know a key or a gesture to move, hide or close a windo
 | Lists | `row::part(name)` | `part`, `row` |
 | Sidebar and tabs | `way::side(symbol, name)`, `way::tab(symbol, name)` | `side`, `way`, `tabs`, `tab` |
 | Menu of the app | `menu::of(name, lines)` | `lines` |
-| Window on the app, from the last line of its menu | `about::open(window, words)` | `tells` |
+| Menu with the same end in every app | `menu::whole(name, lines, end)` | `lines` |
+| User guide, from that menu | `guide::open(window, title, text)` | `guide` |
+| Window on the app, from that menu | `about::open(window, words)` | `tells` |
 
 `GSK_RENDERER=cairo cargo run -p beonux-look --example pictures -- FOLDER` draws every control in light and in dark.
 

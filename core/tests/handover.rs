@@ -262,10 +262,11 @@ mod tries {
             shown += waiting.iter().filter(|(_, time)| *time <= now).count();
             waiting.retain(|(_, time)| *time > now);
         }
+        // A sender that began late still has pictures, and its places come back only when they are taken.
+        let late = 5 - shown - waiting.len();
+        drop(waiting);
+        (0..late).for_each(|_| drop(piece(&mut window)));
         sender.join().unwrap();
-        while shown + waiting.len() < 5 {
-            waiting.push(piece(&mut window));
-        }
         for spare in [PLACES, u8::MAX] {
             assert_eq!(reader.room(0, spare).unwrap_err().kind(), ErrorKind::InvalidInput);
         }

@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use beonux_look::button::{self, Weight};
 use beonux_look::choice::Choice;
 use beonux_look::colours::{DUSK, PORCELAIN};
-use beonux_look::{about, field, row, style, way};
+use beonux_look::{about, field, guide, row, style, way};
 use gtk::prelude::*;
 use gtk::{Orientation, glib};
 
@@ -205,10 +205,20 @@ fn window_on_the_app(file: &Path) {
         page: ("Website", "https://beonux.com"),
         close: "Close",
     };
-    let window = about::open(&gtk::Window::new(), &words);
+    shown(&about::open(&gtk::Window::new(), &words), file);
+}
+
+/// The manual that the variable GUIDE names, or the one of this repository.
+fn guide_of_an_app(file: &Path) {
+    let manual = std::env::var_os("GUIDE").unwrap_or_else(|| "docs/USER-MANUAL.md".into());
+    let text = std::fs::read_to_string(manual).expect("a manual");
+    shown(&guide::open(&gtk::Window::new(), "Clock User Guide", &text), file);
+}
+
+fn shown(window: &gtk::Window, file: &Path) {
     let page = window.child().expect("it has a page");
     wait(Duration::from_millis(300), || page.width() > 0);
-    draw(&window, &window, file);
+    draw(window, window, file);
     window.destroy();
 }
 
@@ -251,6 +261,7 @@ fn main() {
             window.destroy();
         }
         window_on_the_app(&folder.join(format!("about-{end}.png")));
+        guide_of_an_app(&folder.join(format!("guide-{end}.png")));
         println!("{end}: {}", colours.page);
         gtk::style_context_remove_provider_for_display(&display, &provider);
     }

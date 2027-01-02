@@ -10,6 +10,7 @@
 
 ### Changes
 
+- `beonux_look::guide` shows the manual of an app in a window, without a network, and `menu::whole` ends every menu in the same way: guide, window on the app, quit.
 - `beonux_look::about::open` shows the name, the version, the licence and the page of an app, the same in every app.
 - Words on a button stay in one line where there is room for it. Two words took two lines beside another button.
 - A program that is started while the same one ends opens its window. The call went to the old one and was lost. `portal::run`

@@ -132,6 +132,7 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | [beonux-music](https://github.com/beonux/beonux-music) | Audio Player. In preparation. | Apps |
 | [beonux-terminal](https://github.com/beonux/beonux-terminal) | Terminal, for people who type commands. In preparation. | Apps |
 | [beonux-calculator](https://github.com/beonux/beonux-calculator) | Calculator, with exact fractions, units and a list of sums. In preparation. | Apps |
+| [beonux-app-store](https://github.com/beonux/beonux-app-store) | Apps: find and get what does a task. In preparation. | Apps |
 | [beonux-calendar](https://github.com/beonux/beonux-calendar) | Calendar, kept in one file on the computer. In preparation. | Apps |
 | [beonux-clock](https://github.com/beonux/beonux-clock) | Clock: world times, alarms, a stopwatch and timers. In preparation. | Apps |
 | [beonux-qr](https://github.com/beonux/beonux-qr) | QR codes, as a Rust library. | System |
@@ -206,7 +207,9 @@ lock(&rules)?; // from here on there is no way back
 
 It uses Landlock and seccomp, two parts of Linux, and calls them directly: the crate needs no other package. It needs Linux 6.2 or later on a 64-bit Intel, AMD or Arm processor. On an older one `lock` says no, and the app must not read the file.
 
-On a Mac the system closes the process in when it starts, if the program is signed with the App Sandbox and no other right. `lock` then tries the network and a folder outside. If one of them is open it says no. Afterwards it gives up two more rights: to start a program, and to write a file. `read` and `devices` change nothing there. A picture on the graphics chip cannot be handed over on a Mac.
+On a Mac the system closes the process in when it starts, if the program is signed with the App Sandbox and no other right. `lock` then tries the network and a folder outside. If one of them is open it says no. Afterwards it gives up two more rights: to start a program, and to write a file.
+
+On a Mac `read` and `devices` change nothing. A picture on the graphics chip cannot be handed over on a Mac.
 
 What GStreamer needs to play a film behind this lock, tried on one AMD computer with GStreamer 1.28.10; other graphics chips were not tried:
 
@@ -215,11 +218,11 @@ What GStreamer needs to play a film behind this lock, tried on one AMD computer 
 | `read` | `/usr/lib` and a list of plugins made before | `/sys/class`, and the one folder that `/sys/class/drm/renderD128` points to |
 | `devices` | none | `/dev/dri/renderD128` |
 
-Limits: a thread of the process may still use all the memory and the processor, and an open file that is handed over can be used in full.
+Limits: a thread of the process may still use all the memory and the processor. An open file that is handed over can be used in full.
 
 ### The hand-over
 
-The locked process has no way to the screen or the speakers. It writes finished pictures, sound and other bytes, such as the words under a film, into a memory that it shares with the window, and the window shows and plays them.
+The locked process has no way to the screen or the speakers. It writes finished pictures, sound and other bytes, such as the words under a film, into a memory. It shares this memory with the window, and the window shows and plays them.
 
 ```rust
 use beonux_common::handover::{Event, Handover, hand};
@@ -286,7 +289,13 @@ beonux_look::button::lay_over(&play); // on a dark plate, for a place over a fil
 beonux_look::portal::run(make) // `make` builds the app; in the place of app.run()
 ```
 
-A window with the class `beonux` gets our colours and type and follows the desktop between light and dark. Text reaches 7 to 1 on every ground, and a button with a plate reaches it over any picture. A round button is 44 by 44 points and tells its name to a screen reader. `menu::of` puts the menu of an app behind the Beonux symbol. `portal::run` starts the app: where the portal of the desktop does not answer, the window comes after a second, and GTK alone would wait without an end. It also comes when the same app is just ending. The crate also has buttons with words, fields, choices, switches, lines of settings, lists, the sidebar and the tabs: [docs/CONTROLS.md](docs/CONTROLS.md) says which one to take, and how each one looks and behaves. `cargo run -p beonux-look --example show` shows the buttons, and the example `pictures` draws every control into a folder.
+A window with the class `beonux` gets our colours and type and follows the desktop between light and dark. Text reaches 7 to 1 on every ground, and a button with a plate reaches it over any picture. A round button is 44 by 44 points and tells its name to a screen reader.
+
+`menu::whole` puts the menu of an app behind the Beonux symbol. It ends with the user guide, the window on the app and Quit. `guide::open` shows the manual that the app brings along, without a network.
+
+`portal::run` starts the app. Where the portal of the desktop does not answer, the window comes after a second, and GTK alone would wait without an end. It also comes when the same app is just ending.
+
+The crate also has buttons with words, fields, choices, switches, lines of settings, lists, the sidebar and the tabs: [docs/CONTROLS.md](docs/CONTROLS.md) says which one to take, and how each one looks and behaves. `cargo run -p beonux-look --example show` shows the buttons, and the example `pictures` draws every control into a folder.
 
 ---
 
@@ -323,7 +332,22 @@ There are no settings and no files to edit. An app names what its locked process
 
 [DEVELOPMENT.md](DEVELOPMENT.md) lists each command and what it needs.
 
-`make check` runs the lint and the tests. `core/tests/lock.rs` tries every row of its table twice: free, where it must work, and locked in. `core/tests/handover.rs` hands 300 pieces and a jump from a locked process to a window, and sends rubbish. `core/tests/card.rs` does the same with buffers from `/dev/udmabuf`, and says so when your computer does not let you use that. With the kernel module `vgem` it also tries a graphics card that never finishes a picture: the window waits as long as it allows, 20 ms in the test, and goes on with the next one. `make fuzz` sends random bytes to the words and the rules of the hand-over, and to the reader of the fields. `make bench` measures the hand-over, the lock and the fields, `make bench-look` the controls, and both fail when one part is slower than its limit. `make look` tries the controls in a real GTK on a screen that nobody sees. `make crates` takes the crates by Git into an empty project and builds it. `make coverage` names each line and region that no test reaches, in the locked process too, and fails if there is one.
+`make check` runs the lint and the tests:
+
+- `core/tests/lock.rs` tries every row of its table twice: free, where it must work, and locked in.
+- `core/tests/handover.rs` hands 300 pieces and a jump from a locked process to a window, and sends rubbish.
+- `core/tests/card.rs` does the same with buffers from `/dev/udmabuf`, and says so when your computer does not let you use that.
+
+With the kernel module `vgem` the last one also tries a graphics card that never finishes a picture. The window waits as long as it allows, 20 ms in the test, and goes on with the next one.
+
+| Command | What it does |
+| :--- | :--- |
+| `make look` | Tries the controls in a real GTK, on a screen that nobody sees |
+| `make coverage` | Names each line and region that no test reaches, in the locked process too, and fails if there is one |
+| `make fuzz` | Sends random bytes to the words and the rules of the hand-over, and to the reader of the fields |
+| `make bench` | Measures the hand-over, the lock and the fields, and fails when one is slower than its limit |
+| `make bench-look` | Does the same with the controls |
+| `make crates` | Takes the crates by Git into an empty project and builds it |
 
 ### What is proved
 

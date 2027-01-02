@@ -4,7 +4,7 @@
 //! [`style::install`] gives every window with the class `beonux` our colours and type, and
 //! follows the desktop between light and dark. The other modules make the controls, each one
 //! in one way for all apps: [`button`], [`field`], [`choice`], [`row`], [`way`] and [`menu`].
-//! [`about`] is the window behind the last line of that menu.
+//! [`about`] and [`guide`] are the windows behind two of its last lines, and [`manual`] reads the text of a guide.
 //! [`symbol`] finds a symbol that the desktop has.
 //! `docs/CONTROLS.md` says which one is for what.
 //!
@@ -41,6 +41,8 @@ pub mod button;
 pub mod choice;
 pub mod colours;
 pub mod field;
+pub mod guide;
+pub mod manual;
 pub mod menu;
 pub mod portal;
 pub mod row;

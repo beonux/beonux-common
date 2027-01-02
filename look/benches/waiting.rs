@@ -9,13 +9,15 @@ use std::time::{Duration, Instant};
 
 use beonux_look::button::{self, Weight};
 use beonux_look::choice::Choice;
-use beonux_look::{field, row, style};
+use beonux_look::{field, guide, row, style};
 use gtk::prelude::*;
 
 /// More lines than any page of our apps has.
 const LINES: usize = 50;
 /// As many names as the longest list in System Settings, the time zones.
 const NAMES: usize = 600;
+/// The manual of this repository, which is about as long as those of our apps.
+const MANUAL: &str = include_str!("../../docs/USER-MANUAL.md");
 
 fn main() {
     gtk::init().expect("a screen, such as that of xvfb-run");
@@ -31,6 +33,18 @@ fn main() {
     });
     tell("open a page with 50 lines of controls", 200, 9, || {
         let (window, took) = opened(&page());
+        window.close();
+        took
+    });
+    let over = gtk::Window::new();
+    tell("open the guide of an app", 200, 9, || {
+        let start = Instant::now();
+        let window = guide::open(&over, "Guide", MANUAL);
+        let page = window.child().expect("it has a page");
+        while page.height() == 0 {
+            gtk::glib::MainContext::default().iteration(true);
+        }
+        let took = start.elapsed();
         window.close();
         took
     });

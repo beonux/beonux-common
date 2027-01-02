@@ -93,7 +93,8 @@ fn buttons(page: &gtk::Box, about: &About<'_>, window: &gtk::Window) -> gtk::But
     close
 }
 
-fn leaves_on_escape(window: &gtk::Window) {
+/// Escape closes the window.
+pub(crate) fn leaves_on_escape(window: &gtk::Window) {
     let keys = gtk::ShortcutController::new();
     let escape = gtk::KeyvalTrigger::new(gtk::gdk::Key::Escape, gtk::gdk::ModifierType::empty());
     let leave = gtk::NamedAction::new("window.close");

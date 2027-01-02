@@ -26,6 +26,11 @@ pub struct Line<'a> {
 /// The Beonux symbol with these lines behind it. A line closes the menu, then does its work.
 #[must_use]
 pub fn of(name: &str, lines: &[Line<'_>]) -> gtk::MenuButton {
+    grouped(name, &[lines])
+}
+
+/// The same with a hairline between the groups. A group without a line leaves none.
+fn grouped(name: &str, groups: &[&[Line<'_>]]) -> gtk::MenuButton {
     let list = gtk::Box::builder()
         .orientation(gtk::Orientation::Vertical)
         .width_request(WIDTH)
@@ -36,10 +41,42 @@ pub fn of(name: &str, lines: &[Line<'_>]) -> gtk::MenuButton {
         .halign(gtk::Align::Start)
         .css_classes(["lines"])
         .build();
-    for line in lines {
-        list.append(&row(line, &popover));
+    for group in groups.iter().filter(|group| !group.is_empty()) {
+        if list.first_child().is_some() {
+            list.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
+        }
+        group.iter().for_each(|line| list.append(&row(line, &popover)));
     }
     button::menu(name, &popover)
+}
+
+/// The names of the last lines, in the language of the person. They are the same in every Beonux app.
+#[derive(Clone, Copy, Debug)]
+pub struct End<'a> {
+    /// The guide, such as "Calendar User Guide". F1 opens it too, with the action `win.guide`.
+    pub guide: &'a str,
+    /// The window on the app, such as "About Calendar", with the action `win.about`.
+    pub about: &'a str,
+    /// The way out, such as "Quit Calendar", with the action `app.quit`.
+    pub quit: &'a str,
+}
+
+/// The whole menu of an app: these lines, then the guide and the window on the app, then the way out. The actions
+/// and their keys are the app's own.
+#[must_use]
+pub fn whole(name: &str, lines: &[Line<'_>], end: &End<'_>) -> gtk::MenuButton {
+    let line = |symbol, name, keys, action| Line {
+        symbol,
+        name,
+        keys,
+        action,
+    };
+    let helps = [
+        line("help-browser-symbolic", end.guide, "F1", "win.guide"),
+        line("help-about-symbolic", end.about, "", "win.about"),
+    ];
+    let quit = [line("application-exit-symbolic", end.quit, "Ctrl Q", "app.quit")];
+    grouped(name, &[lines, &helps, &quit])
 }
 
 fn row(line: &Line<'_>, popover: &gtk::Popover) -> gtk::Button {

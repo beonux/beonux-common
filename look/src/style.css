@@ -71,6 +71,15 @@ popover.lines button:hover, popover.lines button:active { background: var(--bx-r
 popover.lines button:disabled { color: var(--bx-quiet); }
 popover.lines button:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -3px; }
 
+popover.lines separator, .guide separator { min-height: 1px; background: var(--bx-rim); }
+popover.lines separator { margin: 5px 8px; }
+
+/* The user guide. */
+.guide { padding: 34px; line-height: 1.4; }
+.guide .part { margin-top: 0; }
+.guide link { color: var(--bx-accent); }
+.guide .code { padding: 13px; border-radius: 8px; background: var(--bx-raised); font-family: "Beonux Sans Mono", monospace; }
+
 /* A button with words. One on each page is the main one. */
 button.plain, button.main, button.danger {
   min-height: 34px; margin: 0 -5px; padding: 0 13px;
